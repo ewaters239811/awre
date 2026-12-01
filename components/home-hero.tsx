@@ -358,6 +358,7 @@ function CurrentStateRing({
             : "Inner alignment not yet measured"
         }
       >
+        <span className="clearpth-alignment-bubble" aria-hidden />
         <svg
           viewBox="0 0 256 256"
           className="absolute inset-0 h-full w-full -rotate-90"
@@ -386,7 +387,7 @@ function CurrentStateRing({
             className="clearpth-score-progress text-primary transition-[stroke-dashoffset] duration-700 motion-reduce:transition-none"
           />
         </svg>
-        <span>
+        <span className="relative">
           <span className="clearpth-score-value block font-serif text-7xl font-semibold leading-none text-foreground sm:text-8xl">
             {hasScore ? score.toFixed(1) : "-"}
           </span>

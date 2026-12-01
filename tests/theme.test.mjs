@@ -146,3 +146,17 @@ test("reduced-motion preferences disable animation and transitions without hidin
   });
   assert.equal(disabled.size, 2);
 });
+
+test("the score bubble stays inside the existing beam without intercepting taps or adding motion", () => {
+  const bubble = root.nodes.find((node) => node.type === "rule" && node.selector === ".clearpth-alignment-bubble");
+  assert.ok(bubble);
+  const declarations = new Map(bubble.nodes.map((node) => [node.prop, node.value]));
+  assert.equal(declarations.get("position"), "absolute");
+  assert.equal(declarations.get("inset"), "6.25%");
+  assert.equal(declarations.get("border-radius"), "50%");
+  assert.equal(declarations.get("pointer-events"), "none");
+  assert.match(declarations.get("background"), /radial-gradient/);
+  assert.match(declarations.get("box-shadow"), /inset/);
+  assert.equal(declarations.has("animation"), false);
+  assert.equal(declarations.has("filter"), false);
+});

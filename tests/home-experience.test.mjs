@@ -195,6 +195,39 @@ test("Home has one daily CTA, a quiet completion state, and score details hidden
   assert.ok(!done.includes('href="/tune-in"'));
 });
 
+test("the home bubble is decorative while the score, beam geometry, and details control stay intact", () => {
+  const { PersonalHomeHero } = createLoader({
+    "@/components/home-gap-note": { HomeGapNote: () => null },
+    "@/components/manifestation-focus": { ManifestationFocus: () => null },
+  })("components/home-hero.tsx");
+  for (const result of [null, checkIn("2026-11-23", 7.5)]) {
+    const markup = renderToStaticMarkup(React.createElement(PersonalHomeHero, {
+      state: {
+        user: { user_metadata: { full_name: "Alex" } },
+        checkIns: result ? [result] : [],
+        latestCheckIn: result,
+        todaysCheckIn: result,
+        journalEntries: [],
+        todaysJournal: null,
+        totalCheckIns: result ? 1 : 0,
+        totalJournals: 0,
+        hasMeditatedToday: false,
+        hasProfile: true,
+        profile,
+      },
+      todayKey: "2026-11-23",
+    }));
+    assert.match(markup, /class="clearpth-alignment-bubble" aria-hidden="true"/);
+    assert.equal((markup.match(/cx="128" cy="128" r="112"/g) ?? []).length, 2);
+    assert.ok(markup.includes(`stroke-dasharray="${2 * Math.PI * 112}"`));
+    assert.ok(markup.includes(`stroke-dashoffset="${2 * Math.PI * 112 * (result ? 0.25 : 1)}"`));
+    assert.match(markup, /aria-expanded="false" aria-controls="[^"]+" title="About your score"/);
+    assert.match(markup, /clearpth-score-progress text-primary/);
+    assert.ok(markup.includes(result ? "Inner alignment: 7.5 out of 10" : "Inner alignment not yet measured"));
+    assert.match(markup, /hidden=""/);
+  }
+});
+
 test("the gap endpoint discards unsupported quotes while preserving the personalized sentence", async () => {
   const context = buildHomeAlignmentContext([history[0]], [], profile);
   const first = { source: "check-in", sourceId: history[0].id, excerpt: "waiting to feel certain before I share my work." };
