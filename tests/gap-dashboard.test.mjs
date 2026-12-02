@@ -31,7 +31,9 @@ function checkIns(
 
 function render(items, loaded = true) {
   let hookIndex = 0;
-  const initial = [items, items[0] ?? null, loaded];
+  const initial = [items, items[0] ?? null, loaded, [], {
+    goal: { id: "focus" }, signature: "test", counts: { checkIns: items.length, journals: 0, userMessages: 0 }, scores: items,
+  }];
   const { BeingDashboard } = createLoader({
     react: {
       ...React,
@@ -74,7 +76,8 @@ test("Patterns keeps cause, help, trend, history, and selected-day details witho
   assert.ok(markup.includes('href="/results?id=record-0"'));
   assert.ok(markup.includes("Previous month"));
   assert.ok(markup.includes("Next month"));
-  assert.ok(markup.includes("Finish one visible action"));
+  assert.ok(markup.includes("Reflecting on your saved writing and scores"));
+  assert.ok(!markup.includes("Finish one visible action"));
   assert.ok(markup.includes("Thinking"));
   assert.ok(markup.includes("Acting"));
   assert.ok(markup.includes("Feeling"));
@@ -99,16 +102,16 @@ test("a long alignment trend keeps every score while using fewer labels", () => 
   assert.ok(!markup.includes("NaN"));
 });
 
-test("strong and evenly rated histories do not automatically claim a deficit", () => {
+test("strong and evenly rated histories wait for the reading instead of assuming a deficit", () => {
   const strong = render(
     checkIns(4, { thinkingScore: 9, willingScore: 9, feelingScore: 10 }),
   );
-  assert.ok(strong.includes("strong inner alignment"));
-  assert.ok(strong.includes("Keep what is working."));
+  assert.ok(strong.includes("Reflecting on your saved writing and scores"));
+  assert.ok(!strong.includes("lowest-rated area"));
   const tied = render(
     checkIns(4, { thinkingScore: 4, willingScore: 4, feelingScore: 4 }),
   );
-  assert.ok(tied.includes("No single area stands apart yet."));
+  assert.ok(tied.includes("Reflecting on your saved writing and scores"));
   assert.ok(!tied.includes("lowest-rated area"));
 });
 

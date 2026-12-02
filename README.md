@@ -75,6 +75,34 @@ Gap focuses on the recurring gap, one helpful adjustment, the alignment trend,
 and the existing check-in calendar and selected-day details. Goal developments
 and milestones remain under **Your Desired Reality -> Progress & history**, not
 on Gap. Removing that panel does not remove any goal progress or saved records.
+
+Patterns now requests a concise reading from the existing OpenAI service using
+the selected goal's score history, legacy check-in answers, check-in journal
+snapshots, journal entries, and saved user messages from Talk. Assistant replies
+are excluded as evidence. Chat is account-wide context, not automatically part
+of the selected goal. The reading distinguishes supported observations from
+possible explanations; ratings alone do not establish psychological causes.
+Recent and evenly spaced older writing are included as bounded excerpts
+(32 check-ins, 32 journals, 48 user messages; up to 5,000 score records).
+The expandable coverage note explains these limits. Deleted or unavailable
+conversations cannot be recovered or analyzed.
+
+The content signature includes all available input, including older writing,
+but excludes cached output, read status, assistant messages, and unrelated
+timestamp updates. A successful reading is stored as `aiPatternAnalysis` on the
+latest goal-specific check-in, using the existing JSON persistence. No database
+migration is required. New relevant input invalidates the reading; navigation,
+refresh, and sign-in with unchanged saved data reuse it. Save failures retain a
+local copy and can retry account saving without another paid generation.
+Loading and service failures never show generic advice as a tailored reading.
+The endpoint requires a signed-in account and validates bounded input before
+calling OpenAI. Tests use synthetic data and stub the paid service.
+
+For cross-device chat context, `guide_conversations` and its own-account RLS
+policies must exist (defined in `supabase/schema.sql`). Browser-only messages
+are available only while they remain on that device. Missing database tables
+are not created automatically by the app.
+
 Check-ins use Thinking,
 Feeling, and Acting (choices/actions), averaged into a reflection score. The
 legacy `willingScore` field and internal `Doing` enum are retained for backwards

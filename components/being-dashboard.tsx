@@ -5,20 +5,18 @@ import { useEffect, useMemo, useState } from "react";
 import { BarChart3, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HistoryCalendar } from "@/components/history-calendar";
-import { getCheckInDateKey, getCheckIns } from "@/lib/alignment";
+import { CHECK_INS_CHANGED_EVENT, getCheckInDateKey, getCheckIns } from "@/lib/alignment";
 import { buildBeingDashboardData } from "@/lib/being-analysis";
+import { getJournalEntries, JOURNAL_CHANGED_EVENT } from "@/lib/journal-storage";
+import { GUIDE_CONVERSATIONS_CHANGED_EVENT } from "@/lib/guide-storage";
+import { ONBOARDING_CHANGED_EVENT } from "@/lib/onboarding-storage";
+import { getPatternAnalysisSnapshot } from "@/lib/pattern-reading";
+import { PatternReading } from "@/components/pattern-reading";
+import type { PatternAnalysisContext } from "@/lib/pattern-analysis";
 import { displayPillarName } from "@/lib/pillars";
 import { ManifestationFocus } from "@/components/manifestation-focus";
 import { useManifestations } from "@/lib/use-manifestations";
-import type { CheckInResult, PillarName } from "@/lib/types";
-
-type PatternSummary = {
-  title: string;
-  reason: string;
-  focusPillar: PillarName | null;
-  nextMove: string;
-  nextDetail: string;
-};
+import type { CheckInResult, JournalEntry } from "@/lib/types";
 
 export function BeingDashboard() {
   const { primary } = useManifestations();
@@ -27,23 +25,28 @@ export function BeingDashboard() {
     null,
   );
   const [loaded, setLoaded] = useState(false);
+  const [journals, setJournals] = useState<JournalEntry[]>([]);
+  const [context, setContext] = useState<PatternAnalysisContext | null>(null);
 
   useEffect(() => {
-    queueMicrotask(() => {
+    const refresh = () => {
       const savedCheckIns = getCheckIns();
       setCheckIns(savedCheckIns);
-      setSelectedCheckIn(savedCheckIns[0] ?? null);
+      setSelectedCheckIn((selected) => savedCheckIns.find((item) => item.id === selected?.id) ?? savedCheckIns[0] ?? null);
+      setJournals(getJournalEntries());
+      setContext(getPatternAnalysisSnapshot());
       setLoaded(true);
-    });
+    };
+    const events = [CHECK_INS_CHANGED_EVENT, JOURNAL_CHANGED_EVENT, GUIDE_CONVERSATIONS_CHANGED_EVENT,
+      ONBOARDING_CHANGED_EVENT, "clearpth:account-data-synced", "storage", "focus"];
+    queueMicrotask(refresh);
+    events.forEach((event) => window.addEventListener(event, refresh));
+    return () => events.forEach((event) => window.removeEventListener(event, refresh));
   }, [primary?.id]);
 
   const dashboard = useMemo(
-    () => buildBeingDashboardData(checkIns, []),
-    [checkIns],
-  );
-  const pattern = useMemo(
-    () => buildPatternSummary(checkIns, dashboard),
-    [checkIns, dashboard],
+    () => buildBeingDashboardData(checkIns, journals),
+    [checkIns, journals],
   );
 
   return (
@@ -51,7 +54,7 @@ export function BeingDashboard() {
       <section className="mx-auto max-w-5xl">
         <h1 className="clearpth-page-title">Patterns</h1>
         <p className="mt-4 max-w-2xl text-[15px] leading-7 text-muted-foreground md:text-base">
-          See what repeats across your check-ins.
+          See what repeats in your thoughts, feelings, and actions.
         </p>
       </section>
 
@@ -79,36 +82,7 @@ export function BeingDashboard() {
         </section>
       ) : (
         <>
-          <section className="mx-auto mt-8 grid max-w-5xl gap-8 border-b border-border/45 pb-8 md:grid-cols-2 md:gap-12 md:pb-10">
-            <section aria-labelledby="gap-cause-heading" className="min-w-0">
-              <h2
-                id="gap-cause-heading"
-                className="text-sm font-medium text-primary"
-              >
-                What&apos;s creating the gap
-              </h2>
-              <p className="mt-4 break-words font-serif text-2xl font-semibold leading-snug">
-                {pattern.title}
-              </p>
-              <p className="mt-3 text-[15px] leading-7 text-muted-foreground">
-                {pattern.reason}
-              </p>
-            </section>
-            <section aria-labelledby="gap-help-heading" className="min-w-0">
-              <h2
-                id="gap-help-heading"
-                className="text-sm font-medium text-primary"
-              >
-                What can help close the gap
-              </h2>
-              <p className="mt-4 break-words font-serif text-2xl font-semibold leading-snug">
-                {pattern.nextMove}
-              </p>
-              <p className="mt-3 text-[15px] leading-7 text-muted-foreground">
-                {pattern.nextDetail}
-              </p>
-            </section>
-          </section>
+          {context?.goal && <PatternReading context={context} />}
 
           <section
             className="mx-auto mt-8 max-w-5xl border-b border-border/45 pb-8 md:mt-10 md:pb-10"
@@ -197,77 +171,6 @@ function MiniStat({ label, value }: { label: string; value: string }) {
       </p>
     </article>
   );
-}
-
-function buildPatternSummary(
-  checkIns: CheckInResult[],
-  dashboard: ReturnType<typeof buildBeingDashboardData>,
-): PatternSummary {
-  if (checkIns.length === 0 || !dashboard.weakestPillar) {
-    return {
-      title: "Your pattern is still forming.",
-      reason:
-        "Complete a few check-ins so ClearPth can show what keeps creating distance.",
-      focusPillar: null,
-      nextMove: "Check in",
-      nextDetail:
-        "Rate your current alignment and write about your day to give the pattern context.",
-    };
-  }
-
-  const focusPillar = dashboard.weakestPillar;
-  const averages = Object.values(dashboard.pillarAverages);
-  if (Math.min(...averages) >= 8)
-    return {
-      title: "Your ratings show strong inner alignment.",
-      reason:
-        "Your thoughts, feelings, and actions are all rated highly across your check-ins.",
-      focusPillar: null,
-      nextMove: "Keep what is working.",
-      nextDetail:
-        "Repeat the choices that support your clarity and follow-through rather than looking for a problem to fix.",
-    };
-  if (Math.max(...averages) - Math.min(...averages) < 0.2)
-    return {
-      title: "No single area stands apart yet.",
-      reason:
-        "Your ratings are close across thoughts, feelings, and actions; they do not point to one clear gap.",
-      focusPillar: null,
-      nextMove: "Notice what changes your alignment.",
-      nextDetail:
-        "Use your next check-in and journal to notice which situations help you feel clear and act with intention.",
-    };
-  const byPillar: Record<PillarName, Omit<PatternSummary, "focusPillar">> = {
-    Thinking: {
-      title: "Thinking is your lowest-rated area.",
-      reason:
-        "Across your check-ins, your thoughts tend to feel less aligned with your desired reality than your feelings and actions.",
-      nextMove: "Name one truer thought",
-      nextDetail:
-        "Notice a thought that gets in your way, check it against the facts, and choose a more useful perspective.",
-    },
-    Doing: {
-      title: "Acting is your lowest-rated area.",
-      reason:
-        "Your choices and actions tend to be rated lower than your thoughts and feelings in relation to your desired reality.",
-      nextMove: "Finish one visible action",
-      nextDetail:
-        "Choose one small step toward your desired reality that you can finish today, even if your mood changes.",
-    },
-    Feeling: {
-      title: "Feeling is your lowest-rated area.",
-      reason:
-        "Your emotional state tends to feel less aligned with the person you are becoming than your thoughts and actions.",
-      nextMove: "Practice the state now",
-      nextDetail:
-        "Take a brief pause, name what you feel, and give yourself room to settle before choosing what to do.",
-    },
-  };
-
-  return {
-    ...byPillar[focusPillar],
-    focusPillar,
-  };
 }
 
 function ScoreTrendChart({

@@ -121,6 +121,7 @@ export function updateCheckIn(updated: CheckInResult) {
           aiQuote: updated.aiQuote ?? item.aiQuote,
           aiAlignment: updated.aiAlignment ?? item.aiAlignment,
           aiHomeGap: updated.aiHomeGap ?? item.aiHomeGap,
+          aiPatternAnalysis: updated.aiPatternAnalysis ?? item.aiPatternAnalysis,
         }
       : item,
   );

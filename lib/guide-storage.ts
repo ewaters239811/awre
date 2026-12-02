@@ -2,6 +2,7 @@ import type { GuideConversation, GuideMessage } from "@/lib/types";
 import { createId } from "@/lib/id";
 
 const STORAGE_KEY = "aura.guideConversations.v1";
+export const GUIDE_CONVERSATIONS_CHANGED_EVENT = "clearpth:guide-conversations-changed";
 
 export function createOpeningMessage(): GuideMessage {
   return {
@@ -75,6 +76,7 @@ export function replaceGuideConversations(conversations: GuideConversation[]) {
           ),
       ),
     );
+    window.dispatchEvent(new Event(GUIDE_CONVERSATIONS_CHANGED_EVENT));
   } catch {
     // Safari private browsing or storage limits can block writes.
   }
@@ -95,6 +97,7 @@ export function saveGuideConversation(conversation: GuideConversation) {
     ];
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event(GUIDE_CONVERSATIONS_CHANGED_EVENT));
   } catch {
     // Safari private browsing or storage limits can block writes.
   }
@@ -106,6 +109,7 @@ export function deleteGuideConversation(id: string) {
   try {
     const next = getGuideConversations().filter((item) => item.id !== id);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event(GUIDE_CONVERSATIONS_CHANGED_EVENT));
     return next;
   } catch {
     return [];
@@ -114,7 +118,10 @@ export function deleteGuideConversation(id: string) {
 
 export function clearGuideConversations() {
   try {
-    if (isBrowser()) localStorage.removeItem(STORAGE_KEY);
+    if (isBrowser()) {
+      localStorage.removeItem(STORAGE_KEY);
+      window.dispatchEvent(new Event(GUIDE_CONVERSATIONS_CHANGED_EVENT));
+    }
   } catch {
     // Storage may be unavailable in some browser modes.
   }

@@ -152,6 +152,14 @@ test("account migration, goal saving, sign-out and reload preserve remote goals 
     };
     await account.saveCheckInToAccount({ ...checkIn, aiHomeGap });
     alignment.updateCheckIn({ ...checkIn, aiHomeGap });
+    const aiPatternAnalysis = {
+      signature: "all-sources-signature",
+      analysis: { title: "A pattern", reason: "Saved writing", nextMove: "A practice", nextDetail: "A small action" },
+      generatedAt: checkIn.createdAt,
+    };
+    await account.saveCheckInToAccount({ ...checkIn, aiPatternAnalysis }, "test-user");
+    alignment.updateCheckIn({ ...checkIn, aiPatternAnalysis });
+    await assert.rejects(account.saveCheckInToAccount(checkIn, "another-user"), /account changed/);
     const aiAlignment = {
       ...checkIn.prescription,
       summary: "A saved reflection that must not be rewritten on reload.",
@@ -181,6 +189,7 @@ test("account migration, goal saving, sign-out and reload preserve remote goals 
     assert.equal(alignment.getCheckIns()[0].desiredReality, goal.outcome);
     assert.deepEqual(alignment.getCheckIns()[0].aiHomeGap, aiHomeGap);
     assert.deepEqual(alignment.getCheckIns()[0].aiAlignment, aiAlignment);
+    assert.deepEqual(alignment.getCheckIns()[0].aiPatternAnalysis, aiPatternAnalysis);
     assert.equal(journal.getJournalEntries()[0].content, "Career entry");
     assert.equal(
       alignment.getCheckIns(first.manifestations.legacyGoalId)[0].id,

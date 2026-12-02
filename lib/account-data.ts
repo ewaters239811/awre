@@ -130,9 +130,11 @@ export async function syncLocalDataToAccount(): Promise<AccountSyncResult | null
   };
 }
 
-export async function saveCheckInToAccount(checkIn: CheckInResult) {
+export async function saveCheckInToAccount(checkIn: CheckInResult, expectedUserId?: string) {
   const userId = await getCurrentUserId();
   if (!userId) throw new Error("Sign in before saving a check-in.");
+  if (expectedUserId && userId !== expectedUserId)
+    throw new Error("The signed-in account changed before saving.");
   const local = getCheckInById(checkIn.id);
   checkIn = {
     ...local,
@@ -141,6 +143,7 @@ export async function saveCheckInToAccount(checkIn: CheckInResult) {
     aiQuote: checkIn.aiQuote ?? local?.aiQuote,
     aiAlignment: checkIn.aiAlignment ?? local?.aiAlignment,
     aiHomeGap: checkIn.aiHomeGap ?? local?.aiHomeGap,
+    aiPatternAnalysis: checkIn.aiPatternAnalysis ?? local?.aiPatternAnalysis,
   };
 
   const supabase = createSupabaseBrowserClient();
@@ -259,8 +262,7 @@ export async function fetchRemoteGuideConversations() {
   const { data, error } = await supabase
     .from("guide_conversations")
     .select("data")
-    .order("updated_at", { ascending: false })
-    .limit(1);
+    .order("updated_at", { ascending: false });
 
   if (error) throw error;
   return ((data ?? []) as JsonRow<GuideConversation>[]).map((row) => row.data);

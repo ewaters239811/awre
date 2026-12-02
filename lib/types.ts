@@ -49,7 +49,20 @@ export type HomeGapEvidence = {
   excerpt: string;
 };
 
+export type PatternAnalysis = {
+  title: string;
+  reason: string;
+  nextMove: string;
+  nextDetail: string;
+};
+
 export type CheckInResult = CheckInDraft & {
+  aiPatternAnalysis?: {
+    signature: string;
+    analysis: PatternAnalysis;
+    generatedAt: string;
+    pendingAccountSave?: boolean;
+  };
   aiHomeGap?: {
     signature: string;
     statement: string;
