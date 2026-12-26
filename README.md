@@ -336,14 +336,34 @@ Sunday through Saturday for the active desired reality. When that week has no ne
 records for the goal, the letter draws on its most recent earlier check-ins,
 journal entries, and progress. The letter is written in the user's voice and
 covers where they are, what they are working toward, and one practical step to
-keep going or adjust. Past letters stay in the inbox.
+keep going or adjust. The inbox keeps only the current Sunday edition and the
+previous Sunday's edition, switching at the existing Sunday noon UTC boundary.
+Last week's letter stays collapsed; there is no older archive or pagination.
+Home shows no numeric letter badge. Its weekly-letter box has a soft sage glow
+while either retained letter is unread; acknowledging all retained letters turns
+the glow off. An open
+inbox refreshes on focus, visibility changes, and once a minute, so stale editions
+do not stay visible after a new week begins.
+
+Each scheduled delivery run removes older letter rows from Supabase before
+claiming this week's deliveries. This includes retired legacy Monday editions;
+the current and previous Sunday editions keep their content and read status,
+and future claims are left untouched. Cleanup is limited to `weekly_letters`;
+check-ins, journals, chat, and goals are not deleted. If cleanup fails, delivery
+fails for the existing scheduler to retry. The first scheduled run after this
+change is deployed cleans up existing older letters too. No new schema migration
+or browser delete permission is required. Removed letters are not recoverable
+through the app; a skipped delivery does not extend the two-week window.
 
 Letters are no longer marked read on load or expansion. The latest letter and
-each archived letter have an explicit **I've read this** button. Acknowledgment
+last week's letter have an explicit **I've read this** button. Acknowledgment
 persists in the existing `read_at` column; failed saves keep the letter unread,
 and an acknowledgment from another device retains its original timestamp.
-Previously saved read timestamps are preserved. The Home badge continues to
-show the full inbox count, not an unread count. No database migration is needed.
+Previously saved read timestamps are preserved. A saved acknowledgment emits a
+local change event so an open Home view refreshes its unread glow immediately.
+Focus, visibility changes, account sync, and a one-minute poll keep it current
+after a delivery or a read on another device. Stale overlapping responses cannot
+restore a glow after a newer acknowledgment refresh. No database migration is needed.
 
 Follow these steps to enable background delivery.
 

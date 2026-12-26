@@ -125,6 +125,14 @@ html.light ::-webkit-scrollbar-thumb {
   backdrop-filter: blur(22px);
 }
 
+.clearpth-letter-unread {
+  border-color: hsl(var(--primary) / 0.5);
+  box-shadow:
+    0 0 0 1px hsl(var(--primary) / 0.1),
+    0 0 28px hsl(var(--primary) / 0.16),
+    inset 0 0 22px hsl(var(--primary) / 0.06);
+}
+
 .clearpth-orb {
   position: relative;
   overflow: hidden;

@@ -23,9 +23,9 @@ const profile = {
   updatedAt: "2026-10-01T00:00:00Z",
 };
 
-test("Home shows the full inbox count and refreshes it as letters arrive", async () => {
-  let letterCount = 0;
-  let serverCount = 0;
+test("Home glows only for unread retained letters, removes the count, and refreshes on acknowledgment", async () => {
+  let hasUnread = false;
+  let serverUnread = false;
   let requests = 0;
   let refreshTimer;
   let effect;
@@ -33,18 +33,21 @@ test("Home shows the full inbox count and refreshes it as letters arrive", async
     fetch: async (input, options) => {
       const url = new URL(input);
       assert.equal(url.pathname, "/rest/v1/weekly_letters");
-      assert.equal(url.searchParams.has("read_at"), false);
-      assert.equal(options.method, "HEAD");
-      assert.equal(new Headers(options.headers).get("prefer"), "count=exact");
+      assert.equal(url.searchParams.get("read_at"), "is.null");
+      assert.match(url.searchParams.get("week_of"), /^in\.\(\d{4}-\d{2}-\d{2},\d{4}-\d{2}-\d{2}\)$/);
+      assert.equal(url.searchParams.get("limit"), "1");
+      assert.equal(url.searchParams.get("select"), "week_of");
+      assert.equal(options.method, "GET");
+      assert.equal(new Headers(options.headers).get("prefer"), null);
       requests += 1;
-      return new Response(null, { headers: { "Content-Range": `*/${serverCount}` } });
+      return Response.json(serverUnread ? [{ week_of: "2026-11-22" }] : []);
     },
   });
   const { WeeklyLetterLink } = createLoader({
     "next/link": { default: (props) => React.createElement("a", props) },
     react: {
       useEffect: (initialize) => { effect = initialize; },
-      useState: () => [letterCount, (value) => { letterCount = value; }],
+      useState: () => [hasUnread, (value) => { hasUnread = value; }],
     },
     "@/lib/supabase/client": {
       isSupabaseConfigured: () => true,
@@ -61,16 +64,19 @@ test("Home shows the full inbox count and refreshes it as letters arrive", async
   globalThis.document = browserDocument;
   let cleanup;
   try {
-    assert.doesNotMatch(render(), /in inbox/);
+    assert.doesNotMatch(render(), /clearpth-letter-unread|in inbox/);
     cleanup = effect();
     await new Promise(setImmediate);
-    assert.doesNotMatch(render(), /in inbox/);
-    serverCount = 1;
+    assert.doesNotMatch(render(), /clearpth-letter-unread|in inbox/);
+    serverUnread = true;
     await refreshTimer();
-    assert.match(render(), /Weekly letters, 1 in inbox.*>1<\/span>/);
-    serverCount = 2;
-    await refreshTimer();
-    assert.match(render(), /Weekly letters, 2 in inbox.*>2<\/span>/);
+    assert.match(render(), /aria-label="Weekly letters, unread letter available"/);
+    assert.match(render(), /clearpth-letter-unread/);
+    assert.doesNotMatch(render(), />\d+<\/span>|in inbox/);
+    serverUnread = false;
+    browserWindow.dispatchEvent(new Event(load("lib/weekly-letters.ts").WEEKLY_LETTERS_CHANGED_EVENT));
+    await new Promise(setImmediate);
+    assert.doesNotMatch(render(), /clearpth-letter-unread|unread letter available/);
     browserDocument.hidden = true;
     await refreshTimer();
     assert.equal(requests, 3);
@@ -81,7 +87,50 @@ test("Home shows the full inbox count and refreshes it as letters arrive", async
   }
 });
 
-test("the inbox keeps every letter unread until explicit acknowledgment, with past letters collapsed", { timeout: 5000 }, async () => {
+test("an older unread response cannot restore the glow after a newer acknowledgment refresh", async () => {
+  let hasUnread = false;
+  let effect;
+  let failRefresh = false;
+  const pending = [];
+  const client = new PostgrestClient("https://example.test/rest/v1", { fetch: async () =>
+    failRefresh ? Response.json({ message: "Offline" }, { status: 503 })
+      : new Promise((resolve) => pending.push(resolve)),
+  });
+  const { WeeklyLetterLink } = createLoader({
+    "next/link": { default: (props) => React.createElement("a", props) },
+    react: { useEffect: (initialize) => { effect = initialize; },
+      useState: () => [hasUnread, (value) => { hasUnread = value; }] },
+    "@/lib/supabase/client": { isSupabaseConfigured: () => true, createSupabaseBrowserClient: () => client },
+  })("components/weekly-letter-link.tsx");
+  let timer;
+  const browserWindow = Object.assign(new EventTarget(), { setInterval: (refresh) => { timer = refresh; }, clearInterval() {} });
+  globalThis.window = browserWindow;
+  globalThis.document = Object.assign(new EventTarget(), { hidden: false });
+  renderToStaticMarkup(WeeklyLetterLink());
+  const cleanup = effect();
+  try {
+    await new Promise(setImmediate);
+    browserWindow.dispatchEvent(new Event(load("lib/weekly-letters.ts").WEEKLY_LETTERS_CHANGED_EVENT));
+    await new Promise(setImmediate);
+    assert.equal(pending.length, 2);
+    pending[1](Response.json([]));
+    await new Promise(setImmediate);
+    assert.equal(hasUnread, false);
+    pending[0](Response.json([{ week_of: "2026-11-22" }]));
+    await new Promise(setImmediate);
+    assert.equal(hasUnread, false);
+    const refreshing = timer();
+    await new Promise(setImmediate);
+    pending[2](Response.json([{ week_of: "2026-11-22" }]));
+    await refreshing;
+    assert.equal(hasUnread, true);
+    failRefresh = true;
+    await timer();
+    assert.equal(hasUnread, true);
+  } finally { cleanup(); delete globalThis.window; delete globalThis.document; }
+});
+
+test("the two-week inbox keeps letters unread until acknowledgment, with last week collapsed", { timeout: 5000 }, async () => {
   const latest = {
     week_of: "2026-11-22",
     subject: "The newest subject",
@@ -130,6 +179,10 @@ test("the inbox keeps every letter unread until explicit acknowledgment, with pa
     },
     "@/lib/account-data": { getCurrentAccount: async () => ({ id: "account" }) },
     "@/lib/supabase/client": { createSupabaseBrowserClient: () => client },
+    "@/lib/weekly-letters": {
+      ...load("lib/weekly-letters.ts"),
+      getWeeklyLetterWeeks: () => ["2026-11-22", "2026-11-15"],
+    },
   })("components/weekly-letter-inbox.tsx");
   const render = () => {
     cursor = 0;
@@ -150,7 +203,9 @@ test("the inbox keeps every letter unread until explicit acknowledgment, with pa
     assert.match(newest, /Unread/);
     assert.match(newest, /I&#x27;ve read this/);
     assert.doesNotMatch(newest, /The earlier subject/);
-    assert.match(archive, /Past letters.*Unread.*The earlier subject.*This is a past letter\./);
+    assert.match(html, /Last week/);
+    assert.match(archive, /Unread.*The earlier subject.*This is a past letter\./);
+    assert.doesNotMatch(html, /Past letters|Load older letters/);
     assert.doesNotMatch(archive, /<details[^>]*\sopen(?:=""|\s|>)/);
 
     state[0] = [];
@@ -297,6 +352,10 @@ test("delivery queries earlier account history only when the active goal has an 
           return Response.json([{ user_id: "account", claim_token: "lease" }]);
         if (resource === "onboarding_profiles") return Response.json([{ data: profile }]);
         if (resource === "weekly_letters") {
+          if (options.method === "DELETE") {
+            assert.deepEqual(searchParams.getAll("week_of"), [`lt.${edition.weekOf}`, `neq.${edition.start}`]);
+            return new Response(null, { status: 204 });
+          }
           const letter = JSON.parse(options.body);
           assert.match(letter.paragraphs[0], hasWeek ? /New note/ : /earlier.*Older note/);
           return Response.json([{ week_of: edition.weekOf }]);

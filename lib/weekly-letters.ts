@@ -19,6 +19,7 @@ export type WeeklyLetterWindow = { start: string; endExclusive: string };
 
 export const WEEKLY_LETTER_COLUMNS = "week_of,subject,paragraphs,delivered_at,read_at";
 export const WEEKLY_LETTER_RECORD_LIMIT = 7;
+export const WEEKLY_LETTERS_CHANGED_EVENT = "clearpth:weekly-letters-changed";
 
 export function offsetLetterDate(date: string, days: number) {
   const result = new Date(`${date}T00:00:00Z`);
@@ -30,6 +31,22 @@ export function getWeeklyLetterEdition(now: Date) {
   if (now.getUTCDay() !== 0 || now.getUTCHours() < 12) return null;
   const weekOf = now.toISOString().slice(0, 10);
   return { weekOf, start: offsetLetterDate(weekOf, -7) };
+}
+
+export function getWeeklyLetterWeeks(now: Date = new Date()): readonly [string, string] {
+  const sunday = new Date(now);
+  sunday.setUTCDate(sunday.getUTCDate() - sunday.getUTCDay());
+  // A new edition starts at the existing Sunday noon UTC delivery boundary.
+  if (now.getUTCDay() === 0 && now.getUTCHours() < 12)
+    sunday.setUTCDate(sunday.getUTCDate() - 7);
+  const current = sunday.toISOString().slice(0, 10);
+  return [current, offsetLetterDate(current, -7)];
+}
+
+export function retainWeeklyLetters(letters: WeeklyLetter[], weeks: readonly [string, string]) {
+  const byWeek = new Map(letters.filter((letter) => weeks.includes(letter.week_of))
+    .map((letter) => [letter.week_of, letter]));
+  return weeks.flatMap((week) => byWeek.has(week) ? [byWeek.get(week)!] : []);
 }
 
 export function buildWeeklyLetterContext(

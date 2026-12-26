@@ -44,26 +44,36 @@ function fixture() {
 
 test("weekly acknowledgment updates only read_at and preserves the first saved timestamp", async () => {
   const env = fixture();
-  assert.equal(env.patches, 0);
-  const first = await env.acknowledgeWeeklyLetter("2026-11-29");
-  assert.ok(Number.isFinite(Date.parse(first)));
-  const second = await env.acknowledgeWeeklyLetter("2026-11-29");
-  assert.equal(first, second);
-  assert.equal(env.readAt, first);
+  const changes = [];
+  globalThis.window = { dispatchEvent: (event) => changes.push(event.type) };
+  try {
+    assert.equal(env.patches, 0);
+    const first = await env.acknowledgeWeeklyLetter("2026-11-29");
+    assert.ok(Number.isFinite(Date.parse(first)));
+    const second = await env.acknowledgeWeeklyLetter("2026-11-29");
+    assert.equal(first, second);
+    assert.equal(env.readAt, first);
+    assert.deepEqual(changes, ["clearpth:weekly-letters-changed", "clearpth:weekly-letters-changed"]);
+  } finally { delete globalThis.window; }
 });
 
 test("failed, signed-out, and account-switched acknowledgments never report success", async () => {
-  const offline = fixture();
-  offline.fail();
-  await assert.rejects(offline.acknowledgeWeeklyLetter("2026-11-29"));
-  assert.equal(offline.readAt, null);
-  const signedOut = fixture();
-  signedOut.signOut();
-  await assert.rejects(signedOut.acknowledgeWeeklyLetter("2026-11-29"));
-  assert.equal(signedOut.patches, 0);
-  const changed = fixture();
-  changed.changeWhileSaving();
-  await assert.rejects(changed.acknowledgeWeeklyLetter("2026-11-29"), /account changed/);
+  const changes = [];
+  globalThis.window = { dispatchEvent: (event) => changes.push(event.type) };
+  try {
+    const offline = fixture();
+    offline.fail();
+    await assert.rejects(offline.acknowledgeWeeklyLetter("2026-11-29"));
+    assert.equal(offline.readAt, null);
+    const signedOut = fixture();
+    signedOut.signOut();
+    await assert.rejects(signedOut.acknowledgeWeeklyLetter("2026-11-29"));
+    assert.equal(signedOut.patches, 0);
+    const changed = fixture();
+    changed.changeWhileSaving();
+    await assert.rejects(changed.acknowledgeWeeklyLetter("2026-11-29"), /account changed/);
+    assert.deepEqual(changes, []);
+  } finally { delete globalThis.window; }
 });
 
 test("latest and archived letters expose an explicit acknowledgment with a clear saved state", () => {

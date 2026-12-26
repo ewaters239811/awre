@@ -29,6 +29,11 @@ export function createWeeklyLetterClient() {
 }
 
 export async function dispatchWeeklyLetters(client: PostgrestClient, edition: Edition) {
+  // Prune only letter rows. Retain this edition and the preceding Sunday edition,
+  // including read status; leave future claims untouched.
+  const { error: retentionError } = await client.from("weekly_letters").delete()
+    .lt("week_of", edition.weekOf).neq("week_of", offsetLetterDate(edition.weekOf, -7));
+  if (retentionError) throw retentionError;
   const { data, error } = await client.rpc("claim_weekly_letters", { p_week_of: edition.weekOf });
   if (error) throw error;
 

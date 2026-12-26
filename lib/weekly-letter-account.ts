@@ -1,5 +1,16 @@
 import { getCurrentAccount } from "@/lib/account-data";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getWeeklyLetterWeeks, retainWeeklyLetters, WEEKLY_LETTER_COLUMNS, WEEKLY_LETTERS_CHANGED_EVENT } from "@/lib/weekly-letters";
+import type { WeeklyLetter } from "@/lib/weekly-letters";
+
+export async function fetchWeeklyLetters() {
+  const weeks = getWeeklyLetterWeeks();
+  const { data, error } = await createSupabaseBrowserClient().from("weekly_letters")
+    .select(WEEKLY_LETTER_COLUMNS).in("week_of", [...weeks])
+    .order("week_of", { ascending: false }).limit(2);
+  if (error) throw error;
+  return retainWeeklyLetters((data ?? []) as WeeklyLetter[], weeks);
+}
 
 export async function acknowledgeWeeklyLetter(weekOf: string) {
   const account = await getCurrentAccount();
@@ -15,5 +26,6 @@ export async function acknowledgeWeeklyLetter(weekOf: string) {
   if (!row?.read_at) throw new Error("The letter could not be marked read.");
   if ((await getCurrentAccount())?.id !== account.id)
     throw new Error("The signed-in account changed.");
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(WEEKLY_LETTERS_CHANGED_EVENT));
   return row.read_at as string;
 }
