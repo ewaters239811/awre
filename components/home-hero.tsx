@@ -185,7 +185,7 @@ export function HomeHero() {
 function PublicHomeHero({ startHref = "/login" }: { startHref?: string }) {
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-7rem)] max-w-4xl flex-col items-center justify-center text-center md:min-h-[calc(100vh-5rem)]">
-      <span className="mb-8 flex h-16 w-16 animate-cover-float items-center justify-center rounded-[1.35rem] border border-primary/18 bg-card/22 text-foreground shadow-[0_18px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl sm:h-20 sm:w-20 sm:rounded-3xl">
+      <span className="clearpth-surface-shadow mb-8 flex h-16 w-16 animate-cover-float items-center justify-center rounded-[1.35rem] border border-primary/18 bg-card/22 text-foreground shadow-[0_18px_60px_rgba(0,0,0,0.28)] backdrop-blur-xl sm:h-20 sm:w-20 sm:rounded-3xl">
         <svg
           viewBox="0 0 36 36"
           className="h-9 w-9 sm:h-11 sm:w-11"

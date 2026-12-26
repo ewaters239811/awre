@@ -14,8 +14,8 @@ root.walkRules((rule) => {
     rule.walkDecls((decl) => tokens.set(decl.prop, decl.value));
 });
 
-function rgb(token) {
-  const [h, s, l] = tokens
+function rgb(token, palette = tokens) {
+  const [h, s, l] = palette
     .get(`--${token}`)
     .split(/\s+/)
     .map(Number.parseFloat);
@@ -67,9 +67,29 @@ test("the shared dark palette restores olive, ivory, and champagne colors", () =
   assert.equal(themedRules.length, 1);
   assert.deepEqual(themedRules[0].selectors, [
     ":root",
-    "html.light",
     "html.dark",
   ]);
+});
+
+test("light mode has its own readable porcelain and olive palette without changing the dark tokens", () => {
+  const light = new Map();
+  root.walkRules((rule) => {
+    if (rule.selector === "html.light") rule.walkDecls((decl) => light.set(decl.prop, decl.value));
+  });
+  assert.equal(light.get("color-scheme"), "light");
+  assert.equal(light.get("--card"), "0 0% 100%");
+  assert.notEqual(light.get("--background"), tokens.get("--background"));
+  for (const [foreground, background] of [
+    ["foreground", "background"], ["foreground", "card"],
+    ["muted-foreground", "card"], ["muted-foreground", "background"],
+    ["primary-foreground", "primary"], ["primary-foreground", "primary-soft"],
+    ["achievement", "card"], ["primary", "card"],
+  ]) assert.ok(contrast(rgb(foreground, light), rgb(background, light)) >= 4.5, `${foreground} on ${background}`);
+  assert.ok(contrast(rgb("input", light), rgb("card", light)) >= 3);
+  assert.ok(contrast(rgb("ring", light), rgb("background", light)) >= 3);
+  const placeholder = rgb("muted-foreground", light).map((channel, i) => channel * 0.85 + rgb("card", light)[i] * 0.15);
+  assert.ok(contrast(placeholder, rgb("card", light)) >= 4.5);
+  assert.equal(tokens.get("color-scheme"), "dark");
 });
 
 test("the new palette maintains readable text, primary controls, placeholders, and focus and input boundaries", () => {

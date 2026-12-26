@@ -4,7 +4,6 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Bell,
   Database,
   Info,
   LogOut,
@@ -16,6 +15,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { JournalHistory } from "@/components/journal-history";
+import { CheckInReminder } from "@/components/check-in-reminder";
+import { ThemeSettings } from "@/components/theme-controls";
 import {
   getCurrentAccount,
   saveOnboardingProfileToAccount,
@@ -183,6 +184,10 @@ export default function SettingsPage() {
         </p>
       </section>
 
+      <section className="mx-auto mt-8 max-w-5xl">
+        <ThemeSettings />
+      </section>
+
       <section className="mx-auto mt-8 grid max-w-5xl gap-5 lg:grid-cols-[0.9fr_1.1fr]">
         <article className="aura-glass rounded-lg p-5 md:p-6">
           <div className="flex items-center gap-3">
@@ -294,28 +299,7 @@ export default function SettingsPage() {
       </section>
 
       <section className="mx-auto mt-8 max-w-5xl">
-        <article className="aura-glass rounded-lg p-5 md:p-6">
-          <div className="flex items-center gap-3">
-            <Bell className="h-5 w-5 text-primary" aria-hidden />
-            <p className="text-xs uppercase tracking-[0.24em] text-primary">
-              Reminders
-            </p>
-          </div>
-          <p className="mt-4 text-sm leading-6 text-muted-foreground">
-            Morning check-in and evening journal reminders will fit here when
-            ClearPth adds push notifications.
-          </p>
-          <div className="mt-5 grid gap-3">
-            <ReminderRow
-              title="Morning check-in"
-              detail="Start the day clear."
-            />
-            <ReminderRow
-              title="Evening journal"
-              detail="Close the day honestly."
-            />
-          </div>
-        </article>
+        <CheckInReminder userId={user.id} />
       </section>
 
       <section className="mx-auto mt-5 grid max-w-5xl gap-5 lg:grid-cols-2">
@@ -430,14 +414,5 @@ function SettingsField({
         onChange={(event) => onChange(event.target.value)}
       />
     </label>
-  );
-}
-
-function ReminderRow({ title, detail }: { title: string; detail: string }) {
-  return (
-    <div className="rounded-md border border-border/60 bg-card/35 p-4">
-      <p className="font-medium">{title}</p>
-      <p className="mt-1 text-sm leading-6 text-muted-foreground">{detail}</p>
-    </div>
   );
 }

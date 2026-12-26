@@ -16,6 +16,7 @@ import {
   replaceGuideConversations,
 } from "@/lib/guide-storage";
 import { clearMeditationCompletions } from "@/lib/meditation-storage";
+import { syncCheckInReminderAccount } from "@/lib/check-in-reminder-client";
 import {
   createSupabaseBrowserClient,
   isSupabaseConfigured,
@@ -55,6 +56,7 @@ export async function getCurrentAccount() {
 
 export async function signOutOfAccount() {
   const supabase = createSupabaseBrowserClient();
+  await syncCheckInReminderAccount(null).catch(() => undefined);
   await supabase.auth.signOut();
   clearLocalAccountData();
 }

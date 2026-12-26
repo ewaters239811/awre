@@ -7,6 +7,7 @@ import {
   syncLocalDataToAccount,
 } from "@/lib/account-data";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { syncCheckInReminderAccount } from "@/lib/check-in-reminder-client";
 
 export const ACCOUNT_DATA_SYNCED_EVENT = "clearpth:account-data-synced";
 
@@ -29,6 +30,7 @@ export function AccountSync() {
 
         getCurrentAccount()
           .then((user) => {
+            void syncCheckInReminderAccount(user?.id ?? null).catch(() => undefined);
             if (!user) {
               if (!clearedSignedOutData.current) {
                 clearLocalAccountData();

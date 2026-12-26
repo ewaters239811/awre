@@ -77,7 +77,7 @@ export function HomeGapNote({ context }: { context: HomeAlignmentContext }) {
             onClick={() => setExpanded((value) => !value)}
             title="About this reflection"
           >
-            <span className="flex items-center justify-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-primary/80">
+            <span className="flex items-center justify-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-primary dark:text-primary/80">
               The Current Gap
               <ChevronDown
                 className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`}
@@ -142,7 +142,7 @@ export function HomeGapNote({ context }: { context: HomeAlignmentContext }) {
         </>
       ) : (
         <>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-primary/80">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-primary dark:text-primary/80">
             The Current Gap
           </p>
           <div

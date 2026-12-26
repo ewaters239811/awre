@@ -210,7 +210,7 @@ export function GuideChat() {
         <div className="pb-5 pt-2 md:pb-7 md:pt-4">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-[0.22em] text-primary/85 md:text-xs md:tracking-[0.26em]">
+              <p className="text-[11px] uppercase tracking-[0.22em] text-primary dark:text-primary/85 md:text-xs md:tracking-[0.26em]">
                 Mirror
               </p>
               <h1 className="mt-2 font-serif text-[2.45rem] font-semibold leading-[0.98] text-foreground md:text-5xl">
@@ -221,7 +221,7 @@ export function GuideChat() {
               type="button"
               variant="secondary"
               size="sm"
-              className="shrink-0 rounded-full border-white/[0.08] bg-card/36 px-3 text-xs"
+              className="shrink-0 rounded-full border-foreground/[0.12] bg-card/36 px-3 text-xs dark:border-white/[0.08]"
               onClick={startFreshConversation}
               disabled={isSending || !activeConversation}
               aria-label="Start a new chat"
@@ -262,12 +262,12 @@ export function GuideChat() {
                 className={cn(
                   "max-w-[92%] px-4 py-3.5 text-[15px] leading-7 sm:max-w-[82%] md:px-5 md:py-4 md:text-[15px] md:leading-7",
                   message.role === "user"
-                    ? "rounded-[1.45rem] border border-white/[0.08] bg-card/50 text-foreground shadow-[0_14px_36px_rgba(0,0,0,0.22)] backdrop-blur-xl"
+                    ? "clearpth-surface-shadow rounded-[1.45rem] border border-foreground/[0.12] bg-card/50 text-foreground shadow-[0_14px_36px_rgba(0,0,0,0.22)] backdrop-blur-xl dark:border-white/[0.08]"
                     : "rounded-none border-0 bg-transparent pl-0 text-foreground/78 shadow-none",
                 )}
               >
                 {message.role === "assistant" ? (
-                  <p className="mb-2 text-[10px] uppercase tracking-[0.18em] text-primary/76">
+                  <p className="mb-2 text-[10px] uppercase tracking-[0.18em] text-primary dark:text-primary/76">
                     ClearPth
                   </p>
                 ) : null}
@@ -275,7 +275,7 @@ export function GuideChat() {
                 {message.role === "assistant" && speechSupported ? (
                   <button
                     type="button"
-                    className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-card/28 px-3 py-1.5 text-xs font-medium text-foreground/82 transition hover:border-primary/25 hover:bg-card/42"
+                    className="mt-4 inline-flex items-center gap-2 rounded-full border border-foreground/[0.12] bg-card/28 px-3 py-1.5 text-xs font-medium text-foreground/82 transition hover:border-primary/25 hover:bg-card/42 dark:border-white/[0.08]"
                     onClick={() =>
                       toggleReadAloud(message.createdAt, message.content)
                     }
@@ -299,12 +299,12 @@ export function GuideChat() {
             </div>
           ))}
           {isSending ? (
-            <div className="max-w-[92%] rounded-full border border-white/[0.07] bg-card/34 px-4 py-3 text-sm text-muted-foreground sm:max-w-[82%]">
+            <div className="max-w-[92%] rounded-full border border-foreground/[0.12] bg-card/34 px-4 py-3 text-sm text-muted-foreground dark:border-white/[0.07] sm:max-w-[82%]">
               Thinking with you...
             </div>
           ) : null}
           {patternLabel ? (
-            <div className="inline-flex max-w-full rounded-full border border-primary/14 bg-primary/8 px-3 py-1.5 text-[11px] leading-5 text-primary/90">
+            <div className="inline-flex max-w-full rounded-full border border-primary/14 bg-primary/8 px-3 py-1.5 text-[11px] leading-5 text-primary dark:text-primary/90">
               Pattern named: {patternLabel}
             </div>
           ) : null}
@@ -340,11 +340,11 @@ export function GuideChat() {
         </div>
 
         <form
-          className="sticky bottom-0 border-t border-white/[0.05] bg-background/88 py-4 backdrop-blur-2xl md:bg-transparent md:pb-2 md:pt-5"
+          className="sticky bottom-0 border-t border-foreground/[0.1] bg-background/88 py-4 backdrop-blur-2xl dark:border-white/[0.05] md:bg-transparent md:pb-2 md:pt-5"
           onSubmit={sendMessage}
         >
           <Textarea
-            className="min-h-16 rounded-[1.5rem] border-input !bg-transparent text-[16px] leading-6 text-foreground shadow-[inset_0_1px_0_hsl(var(--foreground)/0.05),0_16px_44px_rgba(0,0,0,0.22)] backdrop-blur-xl placeholder:text-muted-foreground/85 focus-visible:bg-card/10 md:min-h-20 md:rounded-2xl"
+            className="clearpth-surface-shadow min-h-16 rounded-[1.5rem] border-input !bg-transparent text-[16px] leading-6 text-foreground shadow-[inset_0_1px_0_hsl(var(--foreground)/0.05),0_16px_44px_rgba(0,0,0,0.22)] backdrop-blur-xl placeholder:text-muted-foreground/85 focus-visible:bg-card/10 md:min-h-20 md:rounded-2xl"
             value={input}
             onChange={(event) => setInput(event.target.value)}
             placeholder="What do you want to understand?"

@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { getCurrentAccount } from "@/lib/account-data";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/theme-controls";
 
 const links = [
   { href: "/", label: "Home" },
@@ -47,13 +48,18 @@ export function Navigation() {
     });
   }, [pathname]);
 
+  if (pathname === "/onboarding") return null;
+
   if (
     pathname === "/login" ||
     pathname === "/reset-password" ||
-    pathname === "/onboarding" ||
     (pathname === "/" && signedIn !== true)
   ) {
-    return null;
+    return (
+      <div data-app-navigation className="absolute right-4 top-3 z-50 sm:right-6 sm:top-5">
+        <ThemeToggle />
+      </div>
+    );
   }
 
   const openSettingsOrGoBack = () => {
@@ -71,7 +77,7 @@ export function Navigation() {
 
   return (
     <>
-      <header data-app-navigation className="sticky top-0 z-50 border-b border-white/[0.04] bg-background/58 backdrop-blur-2xl">
+      <header data-app-navigation className="sticky top-0 z-50 border-b border-foreground/[0.08] bg-background/58 backdrop-blur-2xl dark:border-white/[0.04]">
         <nav className="container flex h-14 items-center justify-between lg:h-20">
           <Link href="/" className="flex items-center gap-3">
             <span className="clearpth-soft-glow flex h-8 w-8 items-center justify-center rounded-xl border border-primary/18 bg-card/28 text-foreground lg:h-9 lg:w-9 lg:rounded-lg">
@@ -108,13 +114,13 @@ export function Navigation() {
             </span>
           </Link>
 
-          <div className="hidden items-center gap-1 rounded-full border border-white/[0.06] bg-card/18 p-1 shadow-[inset_0_1px_0_hsl(var(--foreground)/0.06)] lg:flex">
+          <div className="clearpth-navigation-surface hidden items-center gap-1 rounded-full border border-foreground/[0.1] bg-card/18 p-1 shadow-[inset_0_1px_0_hsl(var(--foreground)/0.06)] dark:border-white/[0.06] lg:flex">
             {links.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "rounded-full px-3.5 py-2 text-sm text-muted-foreground transition hover:bg-white/[0.04] hover:text-foreground",
+                  "rounded-full px-3.5 py-2 text-sm text-muted-foreground transition hover:bg-foreground/[0.04] hover:text-foreground dark:hover:bg-white/[0.04]",
                   pathname === link.href &&
                     "clearpth-active-tab bg-primary text-primary-foreground shadow-[0_8px_20px_rgba(0,0,0,0.2)] hover:text-primary-foreground",
                 )}
@@ -125,6 +131,7 @@ export function Navigation() {
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Button
               variant="secondary"
               size="sm"
@@ -137,7 +144,7 @@ export function Navigation() {
             <Button
               variant="ghost"
               size="icon"
-              className="h-10 w-10 rounded-full border border-white/[0.08] bg-card/26 shadow-[0_14px_34px_rgba(0,0,0,0.22)] backdrop-blur-xl lg:hidden"
+              className="clearpth-surface-shadow h-10 w-10 rounded-full border border-foreground/[0.12] bg-card/26 shadow-[0_14px_34px_rgba(0,0,0,0.22)] backdrop-blur-xl dark:border-white/[0.08] lg:hidden"
               aria-label={isSettings ? "Go back" : "Open settings"}
               onClick={openSettingsOrGoBack}
             >
@@ -154,7 +161,7 @@ export function Navigation() {
 function MobileTabBar({ pathname }: { pathname: string }) {
   return (
     <nav data-app-navigation className="fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-background via-background/88 to-transparent px-3 pb-[calc(env(safe-area-inset-bottom)+0.7rem)] pt-6 backdrop-blur-xl lg:hidden">
-      <div className="mx-auto grid max-w-[26rem] grid-cols-6 gap-1 rounded-[1.65rem] border border-white/[0.09] bg-card/76 p-1.5 shadow-[0_20px_60px_rgba(0,0,0,0.48),inset_0_1px_0_hsl(var(--foreground)/0.08)] backdrop-blur-2xl">
+      <div className="clearpth-navigation-surface mx-auto grid max-w-[26rem] grid-cols-6 gap-1 rounded-[1.65rem] border border-foreground/[0.12] bg-card/76 p-1.5 shadow-[0_20px_60px_rgba(0,0,0,0.48),inset_0_1px_0_hsl(var(--foreground)/0.08)] backdrop-blur-2xl dark:border-white/[0.09]">
         {mobileLinks.map((link) => {
           const Icon = link.icon;
           const active =

@@ -169,11 +169,11 @@ function getLatestCheckIn(items: CheckInResult[]) {
 }
 
 function getScoreClass(score: number) {
-  if (score < 4) return "border-red-300/20 bg-red-500/15 text-red-100";
-  if (score < 6) return "border-amber-300/20 bg-amber-500/15 text-amber-100";
-  if (score < 7.5) return "border-teal-300/20 bg-teal-500/15 text-teal-100";
+  if (score < 4) return "border-red-300/20 bg-red-500/15 text-red-800 dark:text-red-100";
+  if (score < 6) return "border-amber-300/20 bg-amber-500/15 text-amber-800 dark:text-amber-100";
+  if (score < 7.5) return "border-teal-300/20 bg-teal-500/15 text-teal-800 dark:text-teal-100";
   if (score < 9) return "border-primary/30 bg-primary/20 text-primary";
-  return "border-primary/45 bg-primary/35 text-primary-foreground";
+  return "border-primary/45 bg-primary/35 text-primary dark:text-primary-foreground";
 }
 
 function Legend({ label, className }: { label: string; className: string }) {

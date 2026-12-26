@@ -400,6 +400,24 @@ Follow these steps to enable background delivery.
 The job uses the app's existing OpenAI configuration when available, with a
 first-person letter based on saved records when generation is unavailable.
 
+## Appearance
+
+Dark remains the default. Use the sun/moon icon in the header (also available on
+the cover and sign-in screens) or **Settings > Appearance** to choose Light or Dark.
+The preference is saved only on the device, survives sign-out, and synchronizes
+between open tabs. A small first-paint script restores it before content appears.
+Both themes use the same components and account data; there is no database change
+or extra theme dependency. Native controls, browser theme color, cards, score
+visuals, navigation, chat, and calendar colors follow the selected appearance.
+
+## Evening Reminders
+
+Signed-in users can enable a daily **6 PM** check-in notification in Settings.
+It uses the device's time zone and skips days already checked in. Background
+delivery requires VAPID keys, the new Supabase migration, and a cron job.
+See [Evening Reminder Setup](docs/evening-reminders.md) for activation and iPhone
+Home Screen installation requirements. No evening-only access restriction is added.
+
 ## Wisdom Layer
 
 `lib/wisdom.ts` contains 16 original ClearPth reflection briefs across Desire,
