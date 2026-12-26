@@ -139,7 +139,7 @@ test("legacy check-ins find their journal by goal and calendar date, including a
   );
 });
 
-test("Daily Path counts Check In, Read, and Tune In without a separate journal task", () => {
+test("Daily Path counts Check In, Read, and Stillness without a separate journal task", () => {
   const { DailyFlow } = load("components/daily-flow.tsx");
   const markup = renderToStaticMarkup(
     React.createElement(DailyFlow, {
@@ -152,6 +152,7 @@ test("Daily Path counts Check In, Read, and Tune In without a separate journal t
   assert.ok(markup.includes('href="/check-in"'));
   assert.ok(markup.includes('href="/review"'));
   assert.ok(markup.includes('href="/tune-in"'));
+  assert.ok(markup.includes("Stillness"));
   assert.ok(!markup.includes("Journal"));
   assert.ok(!markup.includes("/ritual"));
 });

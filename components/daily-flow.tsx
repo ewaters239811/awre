@@ -14,7 +14,7 @@ type DailyFlowProps = {
 const steps = [
   { key: "checkedIn", label: "Check in", href: "/check-in" },
   { key: "readToday", label: "Read", href: "/review" },
-  { key: "meditated", label: "Tune In", href: "/tune-in" },
+  { key: "meditated", label: "Stillness", href: "/tune-in" },
 ] as const;
 
 export function DailyFlow({

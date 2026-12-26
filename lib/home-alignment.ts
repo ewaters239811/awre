@@ -44,7 +44,7 @@ export function getHomeNextAction({
   if (!meditated)
     return {
       kind: "tune-in",
-      label: "Start your Tune In",
+      label: "Begin Stillness",
       href: "/tune-in",
     } as const;
   if (pendingAction)

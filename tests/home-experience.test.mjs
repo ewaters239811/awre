@@ -187,7 +187,7 @@ test("Home has one daily CTA, a quiet completion state, and score details hidden
   const read = { ...history[0], readAt: "2026-11-23T13:00:00" };
   const awaitingTune = render({ todaysCheckIn: read, hasMeditatedToday: false });
   assert.equal((awaitingTune.match(/href="\/tune-in"/g) ?? []).length, 1);
-  assert.ok(awaitingTune.includes("Start your Tune In"));
+  assert.ok(awaitingTune.includes("Begin Stillness"));
   const done = render({ todaysCheckIn: read, hasMeditatedToday: true });
   assert.ok(done.includes("Your day is complete"));
   assert.ok(!done.includes('href="/review"'));

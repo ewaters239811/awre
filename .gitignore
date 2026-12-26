@@ -8,3 +8,6 @@ out
 .env
 .env*.local
 npm-debug.log*
+
+# Private audio originals and export tools, not runtime assets.
+outputs/stillness/

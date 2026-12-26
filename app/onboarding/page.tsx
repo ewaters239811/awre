@@ -342,7 +342,7 @@ export default function OnboardingPage() {
                 Your path is set.
               </h1>
               <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">
-                ClearPth will use this to personalize check-ins, Tune In, and
+                ClearPth will use this to personalize check-ins and
                 guidance around the life you want.
               </p>
 

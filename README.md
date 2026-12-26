@@ -55,7 +55,7 @@ on Check In. Both result views
 use `buildCheckInReading` to send the journal and ratings to personalization,
 with goal-isolated journal context and a stable content-based cache signature.
 
-The Daily Path is **Check In -> Read -> Tune In**.
+The Daily Path is **Check In -> Read -> Stillness**.
 Home offers one main button for the next unfinished step and a quiet completion
 state when the daily steps and any required action are done; its Daily Path is a non-clickable overview.
 Tap the score for its rating breakdown, or the gap note for supporting writing.
@@ -207,23 +207,38 @@ AURA_AI_MODEL=gpt-5.4-mini
 
 Then restart the dev server.
 
-## Optional ElevenLabs Meditation Audio
+## Stillness
 
-Tune In can play realistic generated meditation audio with ElevenLabs. Add
-these values to `.env.local`:
+The former Tune In destination (`/tune-in`) is now a simple five-minute
+Stillness practice, accessible without a check-in. Existing links keep working;
+navigation, Home, and Daily Path use the Stillness label. One large circular
+button starts, pauses, or resumes the session; quiet secondary controls mute
+and reset it. There is no narration, generated script, or personal reading.
+Starting a session hides the ClearPth header, both navigation bars, and the
+decorative backdrop, and removes the mobile navigation spacer. This quiet view
+stays through pause and completion. The close button, Reset, or Escape restores
+navigation; an audio error or leaving the page also cleans up the focus state.
+The session control receives keyboard focus, and safe-area spacing keeps the
+exit control usable on phones. This hides app chrome, not browser or OS controls.
 
-```bash
-ELEVENLABS_API_KEY=your_elevenlabs_api_key_here
-ELEVENLABS_VOICE_ID=your_preferred_voice_id
-ELEVENLABS_MODEL=eleven_multilingual_v2
-ELEVENLABS_VOICE_SPEED=0.7
-```
+The original sound bed was generated with Sound for ClearPth: gentle ocean
+ambience, crossfaded into a five-minute track with soft opening and closing
+fades. `public/audio/stillness.mp3` is bundled at 96 kbps stereo, approximately
+3.6 MB, and loads only when playback begins. Runtime playback needs no OpenAI
+or ElevenLabs request, API key, or additional audio dependency.
 
-`ELEVENLABS_VOICE_ID` is optional. If omitted, the app uses the ElevenLabs
-example voice ID from their text-to-speech API docs. For the best ClearPth
-experience, choose or create a calm feminine meditation voice in ElevenLabs and
-use that voice ID. Tune In preserves meditation line breaks and longer pauses so
-sessions can breathe naturally instead of being forced into five minutes.
+The countdown follows the native audio element's playback position, not a
+JavaScript interval, so pausing and background timer throttling do not consume
+unplayed time. Only a full session completes the existing Daily Path step,
+using the legacy completion storage key and event for compatibility. Reset,
+failed playback, and short or corrupt tracks do not mark it complete. Leaving
+the page stops playback. Supported Media Session controls use this audio
+element directly; actual locked-screen playback remains dependent on the
+browser and OS and should be checked on physical iPhones before release.
+
+Legacy generated meditation records and endpoints remain intact for
+compatibility, but Stillness does not read or invoke them. Existing ElevenLabs
+environment values may remain configured; they are not needed by Stillness.
 
 ## Supabase Login And Profile Records
 
@@ -298,7 +313,7 @@ profiles are saved only for signed-in users.
 - Account history page with calendar tracking, pattern insights, and clear history action
 - Today page with the current day's check-in, journal status, signal, and correction
 - Daily Guide chat for working through challenges with the ClearPth model
-- Tune In page with tailored meditations and optional ElevenLabs audio
+- Stillness page with five minutes of built-in peaceful sound, pause, mute, and reset
 - Single teaching quote based on the latest check-in when an API key is configured
 - About page explaining the model
 - Crisis-language guardrail message for severe distress or self-harm language
@@ -409,7 +424,7 @@ and the existing AI service may decline an unsuitable perspective.
 - Home keeps its single concise gap note; matching briefs only inform new notes.
 - Today offers a closed **Go deeper** disclosure only when a principle fits, with no source credits, tradition labels, or outbound reading links.
 - Talk uses only the supplied conversation and its existing chat memory to select briefs, not journals, check-ins, or saved goals.
-- Tune In uses one relevant practice without changing audio generation, pauses, playback controls, or saved-session signatures.
+- The legacy meditation API retains its wisdom integration for compatibility; Stillness uses no generated script or selected teaching.
 
 New alignment responses can include an optional `deeperPerspective` JSON object.
 The server accepts only a selected principle ID and bounded plain-text fields.

@@ -21,7 +21,7 @@ const links = [
   { href: "/", label: "Home" },
   { href: "/check-in", label: "Check In" },
   { href: "/review", label: "Today" },
-  { href: "/tune-in", label: "Tune In" },
+  { href: "/tune-in", label: "Stillness" },
   { href: "/dashboard", label: "Patterns" },
   { href: "/guide", label: "Talk" },
 ];
@@ -30,7 +30,7 @@ const mobileLinks = [
   { href: "/", label: "Home", icon: Home },
   { href: "/check-in", label: "Check", icon: PenLine },
   { href: "/review", label: "Today", icon: Compass },
-  { href: "/tune-in", label: "Tune", icon: Headphones },
+  { href: "/tune-in", label: "Stillness", icon: Headphones },
   { href: "/guide", label: "Talk", icon: MessageCircle },
   { href: "/dashboard", label: "Patterns", icon: BarChart3 },
 ];
@@ -71,7 +71,7 @@ export function Navigation() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-white/[0.04] bg-background/58 backdrop-blur-2xl">
+      <header data-app-navigation className="sticky top-0 z-50 border-b border-white/[0.04] bg-background/58 backdrop-blur-2xl">
         <nav className="container flex h-14 items-center justify-between lg:h-20">
           <Link href="/" className="flex items-center gap-3">
             <span className="clearpth-soft-glow flex h-8 w-8 items-center justify-center rounded-xl border border-primary/18 bg-card/28 text-foreground lg:h-9 lg:w-9 lg:rounded-lg">
@@ -153,7 +153,7 @@ export function Navigation() {
 
 function MobileTabBar({ pathname }: { pathname: string }) {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-background via-background/88 to-transparent px-3 pb-[calc(env(safe-area-inset-bottom)+0.7rem)] pt-6 backdrop-blur-xl lg:hidden">
+    <nav data-app-navigation className="fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-background via-background/88 to-transparent px-3 pb-[calc(env(safe-area-inset-bottom)+0.7rem)] pt-6 backdrop-blur-xl lg:hidden">
       <div className="mx-auto grid max-w-[26rem] grid-cols-6 gap-1 rounded-[1.65rem] border border-white/[0.09] bg-card/76 p-1.5 shadow-[0_20px_60px_rgba(0,0,0,0.48),inset_0_1px_0_hsl(var(--foreground)/0.08)] backdrop-blur-2xl">
         {mobileLinks.map((link) => {
           const Icon = link.icon;
