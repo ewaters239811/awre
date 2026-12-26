@@ -57,18 +57,49 @@ with goal-isolated journal context and a stable content-based cache signature.
 
 The Daily Path is **Check In -> Read -> Tune In**.
 Home offers one main button for the next unfinished step and a quiet completion
-state when all three are done; its Daily Path is a non-clickable overview.
+state when the daily steps and any required action are done; its Daily Path is a non-clickable overview.
 Tap the score for its rating breakdown, or the gap note for supporting writing.
 A weekly comparison appears only with at least three distinct check-in days
-in each seven-day period, using only the selected goal. Gap evidence is optional
-and must quote the supplied writing exactly. Existing saved notes remain valid
-without regenerating just to add evidence; expanding details does not save data
-or request another reading.
+in each seven-day period, using only the selected goal. Expanding the gap details
+does not save data or request another reading.
+
+The Current Gap now uses the shared Patterns history builder: goal-specific
+ratings and writing, journal entries, and saved user messages from Talk. Chat is
+account-wide, so the prompt excludes unrelated goals, hypothetical questions,
+other people's experiences, and assistant interpretations. Recent and evenly
+spaced older excerpts are included (32 check-ins, 32 journals, 48 user messages,
+up to 5,000 scores); long histories are not read word for word. Matching journal
+snapshots are deduplicated, and score comparisons use one latest record per
+local check-in day with the existing 4am boundary.
+
+The generation distinguishes a recent snapshot, recurring tension, recurring
+strength, helpful shift, and unclear evidence. A personalized statement needs
+validated quotes from supplied writing; a pattern, strength, or shift needs
+distinct quotes on at least two different days, including recent support.
+Old-only claims and patterns with newer cited counterevidence are rejected.
+The prompt actively weighs counterevidence, follow-through, and practical
+constraints instead of assuming a deficit. Recent versus previous score
+comparisons use the latest seven check-in days and preceding seven, with at
+least three days in both groups; higher ratings are self-report, not proof of
+behavioral change or external outcomes. Completed actions are also self-report.
+Quote verification establishes provenance, not the truth of an inferred cause.
+
+Verified notes persist as `aiHomeGap` in the existing check-in JSON. Version 3
+invalidates older notes once; then unchanged evidence reuses the saved reading
+across navigation, refresh, and sign-in. User message edits/deletion, journals,
+scores, goals, and completed actions invalidate it; assistant replies, read
+markers, and sync timestamps do not. Save failures retain a local verified copy
+and retry saving without regenerating. Account, goal, and input changes during
+generation prevent a late response from being saved into the new context. If
+support is unclear or the service fails, the UI uses an honest ratings-based
+observation without presenting unrelated recent writing as supporting evidence.
+No new table, column, dependency, or additional paid generation is required.
 Today keeps the existing header and Daily Path, then leads with the daily gap,
 alignment score, and a single internal-pattern summary. New personalized readings
 include an optional `dailyGap` alongside the existing analysis; older cached
-readings are preserved. Action completion and the full reading remain available
-under **More from today**. The read-completion button marks the same Daily Path
+readings are preserved. New check-ins show their required action directly under
+the reading. Legacy journal actions and the full reading remain available under
+**More from today**. The read-completion button marks the same Daily Path
 step as before. Loading and retry states do not display fallback text as if it
 were personalized analysis.
 Gap focuses on the recurring gap, one helpful adjustment, the alignment trend,
@@ -108,6 +139,29 @@ Feeling, and Acting (choices/actions), averaged into a reflection score. The
 legacy `willingScore` field and internal `Doing` enum are retained for backwards
 compatibility. Progress separates self-reported alignment from real-world
 developments; neither the score nor a reading guarantees an external result.
+
+### Check-In Actions
+
+Every newly submitted check-in has `requiresAction: true`. Today, Patterns, and
+Check In prepare one `gapAction` from the same `nextMove` and `nextDetail` used
+by Patterns. Assignment is saved once, not rewritten when the reading changes.
+Opening the next check-in for that desired reality shows any unfinished action
+instead of the ratings form. The save helper also checks fresh account history
+before writing a journal or another check-in. Legacy records have no required
+action, and actions for other goals remain separate.
+
+Action updates use compare-and-set writes to the existing check-in JSON so a
+concurrent reading or device cannot silently replace the assigned step. Completion
+is self-reported and saved to the account before the browser unlocks the next
+check-in. Generic check-in updates preserve assignment and completion. If a
+tailored action cannot be prepared, users can retry or explicitly choose their
+own small action; this is never presented as a generated recommendation.
+Completed steps inform future Patterns readings, progress history, and weekly
+letters. No new tables or columns are required.
+
+This is an application workflow guard using fresh account data, not a database
+constraint or independent verification that an action occurred. Existing
+one-check-in-per-day behavior and the 4am day boundary are unchanged.
 
 Goal state is stored in `onboarding_profiles.data.manifestations`, protected by
 the existing account RLS policies. Check-ins and journals keep their existing
@@ -283,6 +337,13 @@ records for the goal, the letter draws on its most recent earlier check-ins,
 journal entries, and progress. The letter is written in the user's voice and
 covers where they are, what they are working toward, and one practical step to
 keep going or adjust. Past letters stay in the inbox.
+
+Letters are no longer marked read on load or expansion. The latest letter and
+each archived letter have an explicit **I've read this** button. Acknowledgment
+persists in the existing `read_at` column; failed saves keep the letter unread,
+and an acknowledgment from another device retains its original timestamp.
+Previously saved read timestamps are preserved. The Home badge continues to
+show the full inbox count, not an unread count. No database migration is needed.
 
 Follow these steps to enable background delivery.
 

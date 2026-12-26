@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarDays, CheckCircle2 } from "lucide-react";
 import { DailyFlow } from "@/components/daily-flow";
 import { TodayReading } from "@/components/today-reading";
+import { CheckInAction } from "@/components/check-in-action";
+import { getBlockingCheckIn, mergeCheckInAction } from "@/lib/check-in-actions";
 import { Button } from "@/components/ui/button";
 import { useManifestations } from "@/lib/use-manifestations";
 import {
@@ -77,6 +79,8 @@ export default function ReviewPage() {
   const todayJournal = journalEntries.find(
     (entry) => entry.date === calendarTodayKey,
   );
+  const actionCheckIn = latestTodayCheckIn?.requiresAction ? latestTodayCheckIn
+    : getBlockingCheckIn(checkIns, primary?.id);
   const alignedAction =
     todayJournal?.alignedAction?.trim() ||
     latestTodayCheckIn?.aiAlignment?.actionStep ||
@@ -183,7 +187,9 @@ export default function ReviewPage() {
             .then(() => updateCheckIn(updated))
             .catch(() => undefined);
           setCheckIns((current) =>
-            current.map((item) => (item.id === updated.id ? updated : item)),
+            current.map((item) => (item.id === updated.id
+              ? { ...item, ...updated, gapAction: mergeCheckInAction(item.gapAction, updated.gapAction) }
+              : item)),
           );
           setRetry(0);
           setAiStatus("ready");
@@ -233,13 +239,14 @@ export default function ReviewPage() {
           savingRead={savingRead}
           error={readError}
         />
+        {actionCheckIn && <CheckInAction key={actionCheckIn.id} result={actionCheckIn} />}
         {latestTodayCheckIn ? (
           <details className="border-t border-border/40 pt-2">
             <summary className="cursor-pointer py-3 text-sm text-muted-foreground">
               More from today
             </summary>
             <div className="py-5">
-              {alignedAction ? (
+              {alignedAction && !latestTodayCheckIn.requiresAction ? (
                 <div className="max-w-3xl">
                   <h2 className="text-sm font-medium">Your next step</h2>
                   <p className="mt-3 text-sm leading-7 text-muted-foreground">

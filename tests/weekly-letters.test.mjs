@@ -81,7 +81,7 @@ test("Home shows the full inbox count and refreshes it as letters arrive", async
   }
 });
 
-test("the inbox presents the newest letter first and leaves older letters collapsed and unread", { timeout: 5000 }, async () => {
+test("the inbox keeps every letter unread until explicit acknowledgment, with past letters collapsed", { timeout: 5000 }, async () => {
   const latest = {
     week_of: "2026-11-22",
     subject: "The newest subject",
@@ -106,21 +106,25 @@ test("the inbox presents the newest letter first and leaves older letters collap
     },
   });
   const state = [];
+  const refs = [];
   let cursor = 0;
+  let refCursor = 0;
   let initialize;
-  let newestMarked;
-  const readSaved = new Promise((resolve) => { newestMarked = resolve; });
   const { WeeklyLetterInbox } = createLoader({
     react: {
       ...React,
       useCallback: (callback) => callback,
+      useRef: (initial) => {
+        const index = refCursor++;
+        if (!(index in refs)) refs[index] = { current: initial };
+        return refs[index];
+      },
       useEffect: (effect) => { initialize = effect; },
       useState: (initial) => {
         const index = cursor++;
         if (!(index in state)) state[index] = initial;
         return [state[index], (update) => {
           state[index] = typeof update === "function" ? update(state[index]) : update;
-          if (index === 0 && state[index][0]?.read_at) newestMarked();
         }];
       },
     },
@@ -129,20 +133,23 @@ test("the inbox presents the newest letter first and leaves older letters collap
   })("components/weekly-letter-inbox.tsx");
   const render = () => {
     cursor = 0;
+    refCursor = 0;
     return renderToStaticMarkup(WeeklyLetterInbox());
   };
 
   assert.match(render(), /Loading letters/);
   const cleanup = initialize();
   try {
-    await readSaved;
-    assert.deepEqual(updates, [`eq.${latest.week_of}`]);
+    await new Promise(setImmediate);
+    assert.deepEqual(updates, []);
     const html = render();
     const archiveStart = html.indexOf("<details");
     const newest = html.slice(0, archiveStart);
     const archive = html.slice(archiveStart);
     assert.match(newest, /<article>.*<time.*The newest subject.*This is the newest letter\.<\/p>/);
-    assert.doesNotMatch(newest, /Unread|The earlier subject/);
+    assert.match(newest, /Unread/);
+    assert.match(newest, /I&#x27;ve read this/);
+    assert.doesNotMatch(newest, /The earlier subject/);
     assert.match(archive, /Past letters.*Unread.*The earlier subject.*This is a past letter\./);
     assert.doesNotMatch(archive, /<details[^>]*\sopen(?:=""|\s|>)/);
 
@@ -254,6 +261,19 @@ test("sparse weeks have a first-person letter with an honest next step and malfo
   assert.match(fallback.paragraphs[2], /I’ll make the next step smaller/);
   assert.equal(cleanWeeklyLetter({ ...fallback, paragraphs: ["You should go do more with your life."] }), null);
   assert.equal(cleanWeeklyLetter({ ...fallback, subject: 12 }), null);
+});
+
+test("weekly evidence includes check-in actions on their completion date without claiming external results", () => {
+  const result = {
+    id: "completed-check-in", createdAt: "2026-11-10T12:00:00Z", thinkingScore: 7, willingScore: 6, feelingScore: 7,
+    dominantThought: "", avoidedAction: "", currentFeeling: "", highestBeingChoice: "", requiresAction: true,
+    gapAction: { title: "Share a paragraph", detail: "Send it to one reader.", source: "patterns", assignedAt: "2026-11-10T12:01:00Z", completedAt: "2026-11-20T12:00:00Z" },
+  };
+  const context = buildWeeklyLetterContext(window, profile, [result], []);
+  assert.equal(context.evidence, "week");
+  assert.equal(context.progress[0].date, "2026-11-20");
+  assert.equal(context.progress[0].completed, true);
+  assert.match(writeWeeklyLetterFallback(context).paragraphs[1], /marked complete.*Share a paragraph/);
 });
 
 test("delivery queries earlier account history only when the active goal has an empty week", async () => {

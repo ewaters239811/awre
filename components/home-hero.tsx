@@ -33,6 +33,8 @@ import { useCurrentDateKey } from "@/lib/use-current-date-key";
 import { primaryManifestation } from "@/lib/manifestations";
 import { HomeGapNote } from "@/components/home-gap-note";
 import { WeeklyLetterLink } from "@/components/weekly-letter-link";
+import { getBlockingCheckIn } from "@/lib/check-in-actions";
+import { getGuideConversations, GUIDE_CONVERSATIONS_CHANGED_EVENT } from "@/lib/guide-storage";
 import {
   buildHomeAlignmentContext,
   buildHomeScoreInsight,
@@ -40,6 +42,7 @@ import {
 } from "@/lib/home-alignment";
 import type {
   CheckInResult,
+  GuideConversation,
   JournalEntry,
   OnboardingProfile,
 } from "@/lib/types";
@@ -56,6 +59,7 @@ type HomeState = {
   user: AccountUser | null;
   checkIns: CheckInResult[];
   journalEntries: JournalEntry[];
+  guideConversations: GuideConversation[];
   latestCheckIn: CheckInResult | null;
   todaysCheckIn: CheckInResult | null;
   todaysJournal: JournalEntry | null;
@@ -76,6 +80,7 @@ export function HomeHero() {
     user: null,
     checkIns: [],
     journalEntries: [],
+    guideConversations: [],
     latestCheckIn: null,
     todaysCheckIn: null,
     todaysJournal: null,
@@ -118,6 +123,7 @@ export function HomeHero() {
             user,
             checkIns,
             journalEntries: getJournalEntries(),
+            guideConversations: getGuideConversations(),
             latestCheckIn: checkIns[0] ?? null,
             todaysCheckIn: getCheckInForDate(checkInToday),
             todaysJournal: getJournalEntryForDate(calendarToday),
@@ -138,6 +144,7 @@ export function HomeHero() {
     window.addEventListener(MEDITATION_COMPLETED_EVENT, refreshHomeState);
     window.addEventListener(ONBOARDING_CHANGED_EVENT, refreshHomeState);
     window.addEventListener(JOURNAL_CHANGED_EVENT, refreshHomeState);
+    window.addEventListener(GUIDE_CONVERSATIONS_CHANGED_EVENT, refreshHomeState);
     window.addEventListener("clearpth:account-data-synced", refreshHomeState);
 
     return () => {
@@ -146,6 +153,7 @@ export function HomeHero() {
       window.removeEventListener(MEDITATION_COMPLETED_EVENT, refreshHomeState);
       window.removeEventListener(ONBOARDING_CHANGED_EVENT, refreshHomeState);
       window.removeEventListener(JOURNAL_CHANGED_EVENT, refreshHomeState);
+      window.removeEventListener(GUIDE_CONVERSATIONS_CHANGED_EVENT, refreshHomeState);
       window.removeEventListener(
         "clearpth:account-data-synced",
         refreshHomeState,
@@ -243,6 +251,7 @@ export function PersonalHomeHero({
     state.checkIns,
     state.journalEntries,
     state.profile,
+    state.guideConversations ?? [],
   );
   const streak = buildStreakStats(state.checkIns, state.todaysCheckIn);
   const insight = buildHomeScoreInsight(state.checkIns, state.profile, todayKey);
@@ -251,6 +260,7 @@ export function PersonalHomeHero({
     checkedIn: hasCheckedInToday,
     readToday: Boolean(state.todaysCheckIn?.readAt),
     meditated: state.hasMeditatedToday,
+    pendingAction: Boolean(getBlockingCheckIn(state.checkIns, primaryManifestation(state.profile)?.id)),
   });
 
   return (

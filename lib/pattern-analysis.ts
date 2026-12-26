@@ -1,4 +1,5 @@
 import { goalIdForRecord, primaryManifestation } from "@/lib/manifestations";
+import { isActionComplete } from "@/lib/check-in-actions";
 import type {
   CheckInResult,
   GuideConversation,
@@ -17,6 +18,7 @@ type Score = { id: string; date: string; thinking: number; acting: number; feeli
 type Reflection = {
   id: string; date: string; thought: string; action: string;
   feelingText: string; choice: string; journal: string;
+  completedAction?: { title: string; detail: string; completedAt: string };
 };
 type Journal = { id: string; date: string; content: string; action: string; completed: boolean };
 type ChatMessage = { id: string; date: string; content: string };
@@ -59,6 +61,9 @@ export function buildPatternAnalysisContext(
     thought: text(item.dominantThought), action: text(item.avoidedAction),
     feelingText: text(item.currentFeeling), choice: text(item.highestBeingChoice),
     journal: text(item.checkInJournal),
+    ...(isActionComplete(item) ? { completedAction: {
+      title: item.gapAction!.title, detail: item.gapAction!.detail, completedAt: item.gapAction!.completedAt!,
+    } } : {}),
   }));
   const entries = journals.filter((entry) => goal &&
     goalIdForRecord(entry, profile) === goal.id && validDate(entry.date) && text(entry.content),
@@ -167,7 +172,9 @@ export function parsePatternAnalysisContext(value: unknown): PatternAnalysisCont
     boundedString(item.id, 250) && validDate(item.date);
   if (!scores.every((item) => source(item) && [item.thinking, item.acting, item.feeling].every(validScore)) ||
     !reflections.every((item) => source(item) &&
-      [item.thought, item.action, item.feelingText, item.choice].every((part) => boundedString(part, 500, true)) && boundedString(item.journal, 1800, true)) ||
+      [item.thought, item.action, item.feelingText, item.choice].every((part) => boundedString(part, 500, true)) && boundedString(item.journal, 1800, true) &&
+      (item.completedAction === undefined || (record(item.completedAction) && boundedString(item.completedAction.title, 200) &&
+        boundedString(item.completedAction.detail, 650, true) && validDate(item.completedAction.completedAt)))) ||
     !journals.every((item) => source(item) && boundedString(item.content, 1800) && boundedString(item.action, 500, true) && typeof item.completed === "boolean") ||
     !messages.every((item) => source(item) && boundedString(item.content, 1200))) return null;
   if ((counts.checkIns as number) < scores.length ||
@@ -181,7 +188,10 @@ export function parsePatternAnalysisContext(value: unknown): PatternAnalysisCont
     goal: { id: value.goal.id, desiredReality: value.goal.desiredReality, identity: value.goal.identity, innerFoundation: value.goal.innerFoundation },
     counts: { checkIns: counts.checkIns as number, journals: counts.journals as number, userMessages: counts.userMessages as number },
     scores: scores.map(({ id, date, thinking, acting, feeling }) => ({ id, date, thinking, acting, feeling })).sort(byDate),
-    reflections: reflections.map(({ id, date, thought, action, feelingText, choice, journal }) => ({ id, date, thought, action, feelingText, choice, journal })),
+    reflections: reflections.map(({ id, date, thought, action, feelingText, choice, journal, completedAction }) => ({
+      id, date, thought, action, feelingText, choice, journal,
+      ...(completedAction ? { completedAction: { title: completedAction.title, detail: completedAction.detail, completedAt: completedAction.completedAt } } : {}),
+    })),
     journals: journals.map(({ id, date, content, action, completed }) => ({ id, date, content, action, completed })),
     userMessages: messages.map(({ id, date, content }) => ({ id, date, content })),
   };

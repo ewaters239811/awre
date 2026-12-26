@@ -27,7 +27,7 @@ function accountFixture() {
           return query;
         },
         maybeSingle: async () => ({
-          data: rows.get(table)?.[0] ?? null,
+          data: (rows.get(table) ?? []).find((row) => filters.every((filter) => filter(row))) ?? null,
           error: null,
         }),
         then(resolve, reject) {
@@ -144,6 +144,9 @@ test("account migration, goal saving, sign-out and reload preserve remote goals 
     });
     const checkIn = session.result;
     await sessions.saveCheckInSession(session);
+    const gapAction = { title: "Share a draft", detail: "Send a paragraph to one reader", source: "patterns", assignedAt: checkIn.createdAt, completedAt: checkIn.createdAt };
+    await account.saveCheckInToAccount({ ...checkIn, gapAction });
+    alignment.updateCheckIn({ ...checkIn, gapAction });
     const aiHomeGap = {
       signature: "saved-home-gap",
       statement: "You are learning to share your work without waiting for certainty.",
@@ -190,6 +193,7 @@ test("account migration, goal saving, sign-out and reload preserve remote goals 
     assert.deepEqual(alignment.getCheckIns()[0].aiHomeGap, aiHomeGap);
     assert.deepEqual(alignment.getCheckIns()[0].aiAlignment, aiAlignment);
     assert.deepEqual(alignment.getCheckIns()[0].aiPatternAnalysis, aiPatternAnalysis);
+    assert.deepEqual(alignment.getCheckIns()[0].gapAction, gapAction);
     assert.equal(journal.getJournalEntries()[0].content, "Career entry");
     assert.equal(
       alignment.getCheckIns(first.manifestations.legacyGoalId)[0].id,

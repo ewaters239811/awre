@@ -238,6 +238,7 @@ test("the gap endpoint discards unsupported quotes while preserving the personal
       createJsonWithOpenAI: async (input) => {
         instructions = input.system;
         return { enabled: true, data: {
+          kind: "snapshot",
           statement: "Waiting for certainty is delaying the work you are ready to share.",
           evidence: [first, { ...first, excerpt: "A fabricated claim about their childhood." }],
         } };

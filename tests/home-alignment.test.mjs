@@ -80,7 +80,7 @@ test("note signature changes for source reflections, not page reads or generated
     [journal],
     profile,
   ).signature;
-  assert.ok(signature.startsWith("home-gap-v2-"));
+  assert.ok(signature.startsWith("home-gap-v3-"));
   assert.equal(
     buildHomeAlignmentContext(
       [
@@ -175,8 +175,10 @@ test("home note generation receives journal evidence and returns only the concis
         return {
           enabled: true,
           data: {
+            kind: "snapshot",
             statement:
-              "You keep perfecting what you have not shared, leaving your desired reality waiting for permission that only you can give.",
+              "Today, perfecting your unshared work is taking the place of letting others see what you can offer.",
+            evidence: [{ source: "journal", sourceId: journal.id, excerpt: journal.content }],
           },
         };
       },

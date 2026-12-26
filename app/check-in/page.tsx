@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 import { JournalInput } from "@/components/journal-input";
 import { SavedCheckInJournal } from "@/components/saved-check-in-journal";
 import { ScoreSlider } from "@/components/score-slider";
+import { CheckInAction } from "@/components/check-in-action";
+import { CheckInActionRequiredError, getBlockingCheckIn } from "@/lib/check-in-actions";
 import { useManifestations } from "@/lib/use-manifestations";
 import { getCurrentAccount } from "@/lib/account-data";
-import { CHECK_INS_CHANGED_EVENT, getCheckInForDate } from "@/lib/alignment";
+import { CHECK_INS_CHANGED_EVENT, getCheckInForDate, getCheckIns } from "@/lib/alignment";
 import {
   createCheckInSession,
   saveCheckInSession,
@@ -37,6 +39,8 @@ export default function CheckInPage() {
     null,
   );
   const [saving, setSaving] = useState(false);
+  const [pendingAction, setPendingAction] = useState<CheckInResult | null>(null);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const submitting = useRef(false);
   const pendingSession = useRef<{
     key: string;
@@ -44,15 +48,20 @@ export default function CheckInPage() {
   } | null>(null);
 
   useEffect(() => {
-    const refresh = () =>
+    const refresh = () => {
       setTodaysCheckIn(getCheckInForDate(todayKey, primary?.id));
+      setPendingAction(getBlockingCheckIn(getCheckIns(primary?.id), primary?.id));
+      setHistoryLoaded(true);
+    };
     queueMicrotask(refresh);
     window.addEventListener(CHECK_INS_CHANGED_EVENT, refresh);
     window.addEventListener("focus", refresh);
+    window.addEventListener("clearpth:account-data-synced", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       window.removeEventListener(CHECK_INS_CHANGED_EVENT, refresh);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("clearpth:account-data-synced", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [todayKey, primary?.id]);
@@ -117,6 +126,11 @@ export default function CheckInPage() {
       setTodaysCheckIn(session.result);
       router.push("/review");
     } catch (cause) {
+      if (cause instanceof CheckInActionRequiredError) {
+        setPendingAction(getBlockingCheckIn(getCheckIns(primary.id), primary.id));
+        setError(cause.message);
+        return;
+      }
       setError(
         cause instanceof Error &&
           cause.message === "Please sign in to save your check-in."
@@ -167,7 +181,7 @@ export default function CheckInPage() {
             </Button>
           </section>
         )}
-        {todaysCheckIn ? (
+        {!historyLoaded ? <p className="py-9 text-sm text-muted-foreground" role="status">Loading your check-in...</p> : todaysCheckIn ? (
           <section className="py-9">
             <h2 className="font-serif text-2xl font-semibold">
               You checked in today.
@@ -184,12 +198,20 @@ export default function CheckInPage() {
                 </Link>
               </Button>
             </div>
+            {todaysCheckIn.requiresAction && <div className="mt-7"><CheckInAction key={todaysCheckIn.id} result={todaysCheckIn} /></div>}
             <div className="mt-8">
               <SavedCheckInJournal
                 key={todaysCheckIn.id}
                 result={todaysCheckIn}
               />
             </div>
+          </section>
+        ) : pendingAction ? (
+          <section className="pt-8">
+            <h2 className="font-serif text-2xl font-semibold">Finish your last step.</h2>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">Your next check-in opens once this action is complete.</p>
+            <div className="mt-6"><CheckInAction key={pendingAction.id} result={pendingAction} /></div>
+            <Link href="/review" className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">View your reflection<ArrowRight className="ml-2 h-4 w-4" aria-hidden /></Link>
           </section>
         ) : primary ? (
           <form className="mt-8" onSubmit={submit}>

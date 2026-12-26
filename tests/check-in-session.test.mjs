@@ -30,11 +30,16 @@ function setup() {
   const remoteCheckIns = new Map();
   let failJournal = false;
   let failCheckIn = false;
+  let accountId = "test-user";
+  let changeAfterJournal = false;
   const load = createLoader({
     "@/lib/account-data": {
+      getCurrentAccount: async () => accountId ? { id: accountId } : null,
+      fetchRemoteCheckIns: async () => [...remoteCheckIns.values()].map((item) => structuredClone(item)),
       saveJournalEntryToAccount: async (entry) => {
         if (failJournal) throw new Error("offline");
         remoteJournals.set(entry.id, structuredClone(entry));
+        if (changeAfterJournal) accountId = "another-user";
       },
       saveCheckInToAccount: async (entry) => {
         if (failCheckIn) throw new Error("offline");
@@ -53,6 +58,7 @@ function setup() {
     failCheckIn: (value) => {
       failCheckIn = value;
     },
+    changeAfterJournal: () => { changeAfterJournal = true; },
     ...load("lib/check-in-session.ts"),
   };
 }
@@ -76,6 +82,47 @@ test("a check-in captures the ratings, goal, and journal together without relabe
   } finally {
     env.storage.cleanup();
   }
+});
+
+test("a remote unfinished action blocks the next check-in before any journal write, then completion unlocks it", async () => {
+  const env = setup();
+  try {
+    const session = env.createCheckInSession(input);
+    const previous = { ...session.result, id: "previous", createdAt: "2026-11-21T12:00:00Z" };
+    env.remoteCheckIns.set(previous.id, previous);
+    await assert.rejects(env.saveCheckInSession(session), { name: "CheckInActionRequiredError" });
+    assert.equal(env.remoteJournals.size, 0);
+    assert.equal(env.remoteCheckIns.size, 1);
+    assert.equal(env.load("lib/alignment.ts").getCheckIns(goal.id)[0].id, previous.id);
+    previous.gapAction = { title: "Send a paragraph", detail: "", source: "patterns", assignedAt: "2026-11-21T12:01:00Z", completedAt: "2026-11-21T13:00:00Z" };
+    await env.saveCheckInSession(session);
+    assert.equal(env.remoteCheckIns.size, 2);
+    assert.equal(env.remoteJournals.size, 1);
+    assert.equal(env.remoteCheckIns.get(session.result.id).requiresAction, true);
+  } finally { env.storage.cleanup(); }
+});
+
+test("legacy history and other goals do not block a new check-in", async () => {
+  const env = setup();
+  try {
+    const session = env.createCheckInSession(input);
+    env.remoteCheckIns.set("legacy", { ...session.result, id: "legacy", requiresAction: undefined });
+    env.remoteCheckIns.set("other", { ...session.result, id: "other", manifestationId: "another-goal" });
+    await env.saveCheckInSession(session);
+    assert.equal(env.remoteCheckIns.size, 3);
+  } finally { env.storage.cleanup(); }
+});
+
+test("changing accounts during the save never writes the old account's journal into the current browser", async () => {
+  const env = setup();
+  try {
+    const session = env.createCheckInSession(input);
+    env.changeAfterJournal();
+    await assert.rejects(env.saveCheckInSession(session), /account changed/);
+    assert.equal(env.remoteCheckIns.size, 0);
+    assert.equal(env.load("lib/journal-storage.ts").getAllJournalEntries().length, 0);
+    assert.equal(env.load("lib/alignment.ts").getAllCheckIns().length, 0);
+  } finally { env.storage.cleanup(); }
 });
 
 test("existing writing and action metadata are preserved; a different goal/day cannot be overwritten", () => {
@@ -302,7 +349,9 @@ test("the reading service receives the submitted journal and all ratings even wi
 });
 
 test("check-in stays a simple form with three accessible ratings and one journal", () => {
+  let stateIndex = 0;
   const load = createLoader({
+    react: { ...React, useState: (value) => React.useState(stateIndex++ === 7 ? true : value) },
     "next/navigation": { useRouter: () => ({ push() {} }) },
     "@/lib/account-data": { getCurrentAccount: async () => ({ id: "test" }) },
     "@/lib/check-in-session": { CHECK_IN_JOURNAL_LIMIT: 8000 },

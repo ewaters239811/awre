@@ -4,6 +4,7 @@ import { toCheckInDateKey } from "@/lib/date-key";
 import { normalizePillarName } from "@/lib/pillars";
 import { getOnboardingProfile } from "@/lib/onboarding-storage";
 import { goalIdForRecord, primaryManifestation } from "@/lib/manifestations";
+import { mergeCheckInAction } from "@/lib/check-in-actions";
 
 const STORAGE_KEY = "aura.checkIns.v1";
 export const CHECK_INS_CHANGED_EVENT = "clearpth:check-ins-changed";
@@ -122,6 +123,8 @@ export function updateCheckIn(updated: CheckInResult) {
           aiAlignment: updated.aiAlignment ?? item.aiAlignment,
           aiHomeGap: updated.aiHomeGap ?? item.aiHomeGap,
           aiPatternAnalysis: updated.aiPatternAnalysis ?? item.aiPatternAnalysis,
+          requiresAction: updated.requiresAction || item.requiresAction || undefined,
+          gapAction: mergeCheckInAction(item.gapAction, updated.gapAction),
         }
       : item,
   );

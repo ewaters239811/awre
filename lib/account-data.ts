@@ -27,6 +27,7 @@ import {
   reconcileManifestations,
 } from "@/lib/manifestations";
 import { getOnboardingProfile } from "@/lib/onboarding-storage";
+import { mergeCheckInAction } from "@/lib/check-in-actions";
 import type {
   CheckInResult,
   GuideConversation,
@@ -136,6 +137,9 @@ export async function saveCheckInToAccount(checkIn: CheckInResult, expectedUserI
   if (expectedUserId && userId !== expectedUserId)
     throw new Error("The signed-in account changed before saving.");
   const local = getCheckInById(checkIn.id);
+  const remote = checkIn.requiresAction || local?.requiresAction
+    ? await fetchRemoteCheckInById(checkIn.id)
+    : null;
   checkIn = {
     ...local,
     ...checkIn,
@@ -144,6 +148,8 @@ export async function saveCheckInToAccount(checkIn: CheckInResult, expectedUserI
     aiAlignment: checkIn.aiAlignment ?? local?.aiAlignment,
     aiHomeGap: checkIn.aiHomeGap ?? local?.aiHomeGap,
     aiPatternAnalysis: checkIn.aiPatternAnalysis ?? local?.aiPatternAnalysis,
+    requiresAction: checkIn.requiresAction || local?.requiresAction || remote?.requiresAction || undefined,
+    gapAction: mergeCheckInAction(remote?.gapAction, mergeCheckInAction(local?.gapAction, checkIn.gapAction)),
   };
 
   const supabase = createSupabaseBrowserClient();
@@ -158,11 +164,14 @@ export async function saveCheckInToAccount(checkIn: CheckInResult, expectedUserI
   );
 
   if (error) throw error;
+  return checkIn;
 }
 
-export async function saveJournalEntryToAccount(entry: JournalEntry) {
+export async function saveJournalEntryToAccount(entry: JournalEntry, expectedUserId?: string) {
   const userId = await getCurrentUserId();
   if (!userId) throw new Error("Sign in before saving a journal entry.");
+  if (expectedUserId && userId !== expectedUserId)
+    throw new Error("The signed-in account changed before saving.");
 
   const supabase = createSupabaseBrowserClient();
   const { error } = await supabase.from("journal_entries").upsert(
@@ -233,6 +242,13 @@ export async function fetchRemoteCheckIns() {
   return ((data ?? []) as JsonRow<CheckInResult>[]).map((row) =>
     normalizeCheckIn(row.data),
   );
+}
+
+export async function fetchRemoteCheckInById(id: string): Promise<CheckInResult | null> {
+  const { data, error } = await createSupabaseBrowserClient()
+    .from("check_ins").select("data").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return (data as JsonRow<CheckInResult> | null)?.data ?? null;
 }
 
 export async function fetchRemoteJournalEntries() {

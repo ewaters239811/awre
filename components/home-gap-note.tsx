@@ -3,17 +3,11 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { ArrowRight, ChevronDown } from "lucide-react";
-import { getCheckInById, updateCheckIn } from "@/lib/alignment";
-import { getJournalEntries } from "@/lib/journal-storage";
-import { getCheckIns } from "@/lib/alignment";
-import { getOnboardingProfile } from "@/lib/onboarding-storage";
-import { saveCheckInToAccount } from "@/lib/account-data";
 import {
-  buildHomeAlignmentContext,
-  cleanHomeGap,
-  cleanHomeGapEvidence,
   fallbackHomeGap,
+  homeGapEvidenceSource,
 } from "@/lib/home-alignment";
+import { loadHomeGapReading } from "@/lib/home-gap-reading";
 import type { HomeAlignmentContext } from "@/lib/home-alignment";
 import type { HomeGapEvidence } from "@/lib/types";
 
@@ -28,22 +22,6 @@ export function HomeGapNote({ context }: { context: HomeAlignmentContext }) {
   } | null>(null);
   useEffect(() => {
     const input: HomeAlignmentContext = JSON.parse(serialized);
-    const cached = input.resultId
-      ? getCheckInById(input.resultId)?.aiHomeGap
-      : null;
-    if (
-      cached?.signature === input.signature &&
-      cleanHomeGap(cached.statement)
-    ) {
-      queueMicrotask(() =>
-        setReading({
-          signature: input.signature,
-          statement: cached.statement,
-          evidence: cleanHomeGapEvidence(cached.evidence, input),
-        }),
-      );
-      return;
-    }
     if (!input.resultId || !input.goalId) {
       queueMicrotask(() =>
         setReading({
@@ -54,48 +32,17 @@ export function HomeGapNote({ context }: { context: HomeAlignmentContext }) {
       return;
     }
     const controller = new AbortController();
-    fetch("/api/alignment-note", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: serialized,
-      signal: controller.signal,
-    })
-      .then((response) => response.json())
-      .then(async (payload) => {
+    loadHomeGapReading(input, controller.signal)
+      .then((result) => {
         if (controller.signal.aborted) return;
-        const statement = payload.enabled
-          ? cleanHomeGap(payload.statement)
-          : null;
-        const evidence = statement
-          ? cleanHomeGapEvidence(payload.evidence, input)
-          : [];
         setReading({
           signature: input.signature,
-          statement: statement ?? fallbackHomeGap(input),
-          evidence,
+          statement: result.statement,
+          evidence: result.evidence,
         });
-        if (!statement) return;
-        const current = buildHomeAlignmentContext(
-          getCheckIns(input.goalId!),
-          getJournalEntries(input.goalId!),
-          getOnboardingProfile(),
-        );
-        const result = getCheckInById(input.resultId!);
-        if (!result || current.signature !== input.signature) return;
-        const next = {
-          ...result,
-          aiHomeGap: {
-            signature: input.signature,
-            statement,
-            evidence,
-            generatedAt: new Date().toISOString(),
-          },
-        };
-        await saveCheckInToAccount(next);
-        updateCheckIn(next);
       })
-      .catch(() => {
-        if (!controller.signal.aborted)
+      .catch((error) => {
+        if (!controller.signal.aborted && !(error instanceof DOMException && error.name === "AbortError"))
           setReading((current) =>
             current?.signature === input.signature
               ? current
@@ -112,14 +59,6 @@ export function HomeGapNote({ context }: { context: HomeAlignmentContext }) {
     reading?.signature === context.signature ? reading.statement : null;
   const evidence =
     reading?.signature === context.signature ? reading.evidence ?? [] : [];
-  const recentJournal = context.journals[0];
-  const recentCheckIn = context.reflections[0];
-  const recentWriting =
-    recentJournal?.content || recentCheckIn?.checkInJournal || recentCheckIn?.thought;
-  const recentExcerpt =
-    recentWriting && recentWriting.length > 180
-      ? `${recentWriting.slice(0, 180).replace(/\s+\S*$/, "")}...`
-      : recentWriting;
   const formatDate = (value: string) => {
     const date = new Date(value.length === 10 ? `${value}T12:00:00` : value);
     return Number.isNaN(date.getTime())
@@ -157,19 +96,16 @@ export function HomeGapNote({ context }: { context: HomeAlignmentContext }) {
             {context.checkInCount > 0 ? (
               <>
                 <p>
-                  Drawn from {context.checkInCount} {context.checkInCount === 1 ? "check-in" : "check-ins"} and {context.journalCount} {context.journalCount === 1 ? "journal entry" : "journal entries"} for your desired reality.
+                  Considers {context.checkInCount} {context.checkInCount === 1 ? "check-in" : "check-ins"}, {context.journalCount} {context.journalCount === 1 ? "journal entry" : "journal entries"}, and {context.userMessageCount} saved {context.userMessageCount === 1 ? "message" : "messages"} from Talk. Recent and earlier excerpts are compared; only relevant messages inform this reflection.
                 </p>
-                {(evidence.length > 0 || recentExcerpt) && (
+                {evidence.length > 0 && (
                   <p className="mb-2 mt-3 text-xs">
-                    {evidence.length ? "In your words" : "Your recent writing"}
+                    In your words
                   </p>
                 )}
                 {evidence.length > 0 ? (
                   evidence.map((item) => {
-                    const source =
-                      item.source === "journal"
-                        ? context.journals.find((entry) => entry.id === item.sourceId)
-                        : context.reflections.find((entry) => entry.id === item.sourceId);
+                    const source = homeGapEvidenceSource(item, context);
                     return (
                       <blockquote
                         key={`${item.source}-${item.sourceId}`}
@@ -179,15 +115,11 @@ export function HomeGapNote({ context }: { context: HomeAlignmentContext }) {
                           &ldquo;{item.excerpt}&rdquo;
                         </p>
                         <footer className="mt-1 text-xs">
-                          {source ? formatDate(source.date) : "Saved reflection"}
+                          {item.source === "chat" ? "Talk · " : ""}{source ? formatDate(source.date) : "Saved reflection"}
                         </footer>
                       </blockquote>
                     );
                   })
-                ) : recentExcerpt ? (
-                  <blockquote className="mb-3 border-l border-primary/35 pl-3">
-                    <p className="break-words text-foreground/85">&ldquo;{recentExcerpt}&rdquo;</p>
-                  </blockquote>
                 ) : null}
                 <p className="text-xs">
                   A perspective to consider, not a conclusion about who you are.

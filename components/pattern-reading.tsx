@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CheckInAction } from "@/components/check-in-action";
 import { loadPatternReading } from "@/lib/pattern-reading";
 import type { PatternAnalysisContext } from "@/lib/pattern-analysis";
-import type { PatternAnalysis } from "@/lib/types";
+import type { CheckInResult, PatternAnalysis } from "@/lib/types";
 
-export function PatternReading({ context }: { context: PatternAnalysisContext }) {
+export function PatternReading({ context, result }: { context: PatternAnalysisContext; result?: CheckInResult }) {
   const [reading, setReading] = useState<{ signature: string; analysis?: PatternAnalysis; error?: string; saveFailed?: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const serialized = JSON.stringify(context);
@@ -50,7 +51,9 @@ export function PatternReading({ context }: { context: PatternAnalysisContext })
         </section>
         <section aria-labelledby="gap-help-heading" className="min-w-0">
           <h2 id="gap-help-heading" className="text-sm font-medium text-primary">What can help close the gap</h2>
-          {analysis ? <>
+          {result?.requiresAction ? <CheckInAction key={result.id} result={result} showHeading={false}
+            pattern={analysis ? { analysis, signature: context.signature } : undefined}
+            waitForPattern={!analysis && !current?.error} /> : analysis ? <>
             <p className="mt-4 break-words font-serif text-2xl font-semibold leading-snug">{analysis.nextMove}</p>
             <p className="mt-3 break-words text-[15px] leading-7 text-muted-foreground">{analysis.nextDetail}</p>
           </> : !current?.error ? <ReadingSkeleton /> : null}

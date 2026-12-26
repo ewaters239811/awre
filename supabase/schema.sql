@@ -103,24 +103,18 @@ create index if not exists guide_conversations_user_updated_at_idx
   on public.guide_conversations (user_id, updated_at desc);
 
 alter table public.guide_conversations enable row level security;
+revoke all on public.guide_conversations from public, anon;
+grant select, insert, update, delete
+  on public.guide_conversations to authenticated;
 
 drop policy if exists "Users can read own guide conversations" on public.guide_conversations;
-create policy "Users can read own guide conversations"
-  on public.guide_conversations for select
-  using (auth.uid() = user_id);
-
 drop policy if exists "Users can insert own guide conversations" on public.guide_conversations;
-create policy "Users can insert own guide conversations"
-  on public.guide_conversations for insert
-  with check (auth.uid() = user_id);
-
 drop policy if exists "Users can update own guide conversations" on public.guide_conversations;
-create policy "Users can update own guide conversations"
-  on public.guide_conversations for update
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
-
 drop policy if exists "Users can delete own guide conversations" on public.guide_conversations;
-create policy "Users can delete own guide conversations"
-  on public.guide_conversations for delete
-  using (auth.uid() = user_id);
+drop policy if exists "Users manage their own conversations" on public.guide_conversations;
+
+create policy "Users manage their own conversations"
+  on public.guide_conversations
+  for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);

@@ -13,6 +13,7 @@ import {
 import { saveOnboardingProfileToAccount } from "@/lib/account-data";
 import { getCheckIns } from "@/lib/alignment";
 import { getJournalEntries } from "@/lib/journal-storage";
+import { isActionComplete } from "@/lib/check-in-actions";
 import type { GoalDevelopment, ManifestationGoal } from "@/lib/types";
 
 export function ManifestationProgress({ goalId }: { goalId?: string }) {
@@ -49,7 +50,10 @@ export function ManifestationProgress({ goalId }: { goalId?: string }) {
               checkIns.length
             ).toFixed(1)
           : "—",
-        actions,
+        actions: [...actions, ...checkIns.filter(isActionComplete).map((item) => ({
+          id: `check-in-action-${item.id}`, kind: "action" as const, text: item.gapAction!.title,
+          createdAt: item.gapAction!.completedAt!, completedAt: item.gapAction!.completedAt!,
+        }))],
       });
     };
     queueMicrotask(refresh);

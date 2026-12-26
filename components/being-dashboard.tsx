@@ -82,7 +82,7 @@ export function BeingDashboard() {
         </section>
       ) : (
         <>
-          {context?.goal && <PatternReading context={context} />}
+          {context?.goal && <PatternReading context={context} result={checkIns.find((item) => item.id === context.resultId)} />}
 
           <section
             className="mx-auto mt-8 max-w-5xl border-b border-border/45 pb-8 md:mt-10 md:pb-10"

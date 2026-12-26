@@ -1,4 +1,5 @@
 import { goalIdForRecord, primaryManifestation } from "@/lib/manifestations";
+import { isActionComplete } from "@/lib/check-in-actions";
 import type { CheckInResult, JournalEntry, OnboardingProfile } from "@/lib/types";
 
 export type LetterContent = {
@@ -45,7 +46,11 @@ export function buildWeeklyLetterContext(
     goalIdForRecord(record, profile) === goal.id;
   const goalJournals = journals.filter((entry) => forGoal(entry) && entry.content.trim());
   const goalCheckIns = checkIns.filter(forGoal);
-  const goalProgress = goal.developments.map((item) => ({
+  const completedActions = goalCheckIns.filter(isActionComplete).map((item) => ({
+    id: `check-in-action-${item.id}`, kind: "action" as const, text: item.gapAction!.title,
+    createdAt: item.gapAction!.completedAt!, completedAt: item.gapAction!.completedAt!,
+  }));
+  const goalProgress = [...goal.developments, ...completedActions].map((item) => ({
     ...item,
     date: (item.completedAt ?? item.createdAt).slice(0, 10),
   }));

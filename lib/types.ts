@@ -44,10 +44,12 @@ export type AiMeditation = {
 };
 
 export type HomeGapEvidence = {
-  source: "check-in" | "journal";
+  source: "check-in" | "journal" | "chat";
   sourceId: string;
   excerpt: string;
 };
+
+export type HomeGapKind = "pattern" | "shift" | "strength" | "snapshot" | "unclear";
 
 export type PatternAnalysis = {
   title: string;
@@ -56,7 +58,18 @@ export type PatternAnalysis = {
   nextDetail: string;
 };
 
+export type CheckInAction = {
+  title: string;
+  detail: string;
+  source: "patterns" | "chosen";
+  assignedAt: string;
+  completedAt?: string;
+  patternSignature?: string;
+};
+
 export type CheckInResult = CheckInDraft & {
+  requiresAction?: boolean;
+  gapAction?: CheckInAction;
   aiPatternAnalysis?: {
     signature: string;
     analysis: PatternAnalysis;
@@ -67,7 +80,10 @@ export type CheckInResult = CheckInDraft & {
     signature: string;
     statement: string;
     evidence?: HomeGapEvidence[];
+    kind?: HomeGapKind;
+    counterEvidence?: HomeGapEvidence[];
     generatedAt: string;
+    pendingAccountSave?: boolean;
   };
   readAt?: string;
   id: string;

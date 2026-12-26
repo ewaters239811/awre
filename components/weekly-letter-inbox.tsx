@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getCurrentAccount } from "@/lib/account-data";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { WEEKLY_LETTER_COLUMNS, type WeeklyLetter } from "@/lib/weekly-letters";
+import { acknowledgeWeeklyLetter } from "@/lib/weekly-letter-account";
 
 const PAGE_SIZE = 12;
 const weekFormat = new Intl.DateTimeFormat(undefined, {
@@ -35,20 +36,31 @@ export function WeeklyLetterInbox() {
   const [attempt, setAttempt] = useState(0);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [notice, setNotice] = useState("");
+  const [savingWeek, setSavingWeek] = useState<string | null>(null);
+  const saving = useRef(false);
+  const active = useRef(true);
+
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
 
   const markRead = useCallback(async (letter: WeeklyLetter) => {
-    if (letter.read_at) return;
-    const readAt = new Date().toISOString();
+    if (letter.read_at || saving.current) return;
+    saving.current = true;
+    setSavingWeek(letter.week_of);
     try {
-      const { error } = await createSupabaseBrowserClient().from("weekly_letters")
-        .update({ read_at: readAt }).eq("week_of", letter.week_of).is("read_at", null);
-      if (error) throw error;
+      const readAt = await acknowledgeWeeklyLetter(letter.week_of);
+      if (!active.current) return;
       setLetters((current) => current.map((item) =>
         item.week_of === letter.week_of ? { ...item, read_at: readAt } : item,
       ));
       setNotice("");
     } catch {
-      setNotice("Your read status couldn’t be saved.");
+      if (active.current) setNotice("Your read status couldn't be saved. Please try again.");
+    } finally {
+      saving.current = false;
+      if (active.current) setSavingWeek(null);
     }
   }, []);
 
@@ -66,14 +78,13 @@ export function WeeklyLetterInbox() {
         setLetters(page.letters);
         setHasMore(page.hasMore);
         setStatus("ready");
-        if (page.letters[0]) void markRead(page.letters[0]);
       } catch {
         if (active) setStatus("error");
       }
     };
     void initialize();
     return () => { active = false; };
-  }, [attempt, markRead]);
+  }, [attempt]);
 
   async function loadOlder() {
     setLoadingOlder(true);
@@ -121,6 +132,7 @@ export function WeeklyLetterInbox() {
           </h2>
         </header>
         <LetterText paragraphs={latestLetter.paragraphs} />
+        <LetterAcknowledgment letter={latestLetter} saving={savingWeek === latestLetter.week_of} disabled={Boolean(savingWeek)} onRead={() => void markRead(latestLetter)} />
       </article>
       {(pastLetters.length > 0 || hasMore) && (
         <details className="group/archive mt-10 border-t border-border/40 pt-3">
@@ -130,7 +142,7 @@ export function WeeklyLetterInbox() {
           </summary>
           <div className="mt-2 space-y-3">
             {pastLetters.map((letter) => (
-              <WeeklyLetterCard key={letter.week_of} letter={letter} onOpen={() => void markRead(letter)} />
+              <WeeklyLetterCard key={letter.week_of} letter={letter} saving={savingWeek === letter.week_of} disabled={Boolean(savingWeek)} onRead={() => void markRead(letter)} />
             ))}
             {hasMore && (
               <Button variant="secondary" disabled={loadingOlder} onClick={() => void loadOlder()}>
@@ -147,15 +159,18 @@ export function WeeklyLetterInbox() {
 
 export function WeeklyLetterCard({
   letter,
-  onOpen,
+  onRead,
+  saving = false,
+  disabled = false,
 }: {
   letter: WeeklyLetter;
-  onOpen: () => void;
+  onRead: () => void;
+  saving?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <details
       className="group/letter overflow-hidden rounded-xl border border-border/55 bg-card/40 open:border-primary/30"
-      onToggle={(event) => { if (event.currentTarget.open) onOpen(); }}
     >
       <summary className="flex min-h-20 cursor-pointer list-none items-center gap-3 p-4 transition hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
@@ -166,6 +181,7 @@ export function WeeklyLetterCard({
       </summary>
       <article className="border-t border-border/40 px-4 py-6 sm:px-6">
         <LetterText paragraphs={letter.paragraphs} />
+        <LetterAcknowledgment letter={letter} saving={saving} disabled={disabled} onRead={onRead} />
       </article>
     </details>
   );
@@ -177,8 +193,20 @@ function LetterDate({ letter }: { letter: WeeklyLetter }) {
       <time dateTime={letter.week_of} className="text-sm text-muted-foreground">
         {weekFormat.format(new Date(`${letter.week_of}T12:00:00Z`))}
       </time>
-      {!letter.read_at && <span className="text-sm font-medium text-achievement">Unread</span>}
+      <span className="text-sm font-medium text-achievement">{letter.read_at ? "Read" : "Unread"}</span>
     </span>
+  );
+}
+
+export function LetterAcknowledgment({ letter, saving, disabled, onRead }: {
+  letter: WeeklyLetter; saving: boolean; disabled: boolean; onRead: () => void;
+}) {
+  return letter.read_at ? (
+    <p role="status" className="mt-7 flex items-center gap-2 text-sm text-primary"><Check className="h-4 w-4" aria-hidden />You&apos;ve read this letter.</p>
+  ) : (
+    <Button type="button" variant="secondary" className="mt-7 min-h-11 w-full sm:w-auto" disabled={disabled} onClick={onRead}>
+      <Check className="h-4 w-4" aria-hidden />{saving ? "Saving..." : "I've read this"}
+    </Button>
   );
 }
 
