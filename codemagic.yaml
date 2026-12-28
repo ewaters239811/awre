@@ -1,0 +1,99 @@
+# No automatic triggers: connecting this repository must not publish an app.
+# The website continues to deploy independently through its existing Vercel project.
+workflows:
+  ios-simulator:
+    name: ClearPth iOS Simulator
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      node: 22.22.0
+      xcode: 26.2
+    scripts:
+      - name: Install shared and mobile dependencies
+        script: |
+          set -euo pipefail
+          npm ci
+          cd mobile
+          npm ci
+      - name: Verify and bundle the mobile client
+        script: |
+          set -euo pipefail
+          npm test
+          cd mobile
+          npm run check
+          npm test
+          npm run build
+          npm run bundle:check
+          npx cap sync ios
+          npm run preflight
+      - name: Build without signing
+        script: |
+          set -euo pipefail
+          xcodebuild -project mobile/ios/App/App.xcodeproj -scheme App \
+            -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath mobile/build/simulator CODE_SIGNING_ALLOWED=NO build
+    artifacts:
+      - mobile/build/simulator/Build/Products/Debug-iphonesimulator/*.app
+
+  ios-testflight:
+    name: ClearPth TestFlight (manual)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    integrations:
+      app_store_connect: clearpth-apple
+    environment:
+      node: 22.22.0
+      xcode: 26.2
+      groups:
+        - clearpth-mobile
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: io.clearpth.app
+      vars:
+        XCODE_PROJECT: mobile/ios/App/App.xcodeproj
+        XCODE_SCHEME: App
+    scripts:
+      - name: Install dependencies
+        script: |
+          set -euo pipefail
+          npm ci
+          cd mobile
+          npm ci
+      - name: Check release prerequisites
+        script: cd mobile && npm run release:check
+      - name: Test and bundle
+        script: |
+          set -euo pipefail
+          npm test
+          npm run lint
+          cd mobile
+          npm run check
+          npm test
+          npm run build
+          npm run bundle:check
+          npx cap sync ios
+      - name: Apply distribution profiles
+        script: xcode-project use-profiles --project "$XCODE_PROJECT"
+      - name: Set a fresh build number
+        script: |
+          set -euo pipefail
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID")
+          [[ "$LATEST" =~ ^[0-9]+$ ]] || { echo "Apple did not return a numeric build number."; exit 1; }
+          cd mobile/ios/App
+          agvtool new-version -all "$((LATEST + 1))"
+      - name: Archive and export
+        script: |
+          set -euo pipefail
+          xcode-project build-ipa --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME" --archive-directory mobile/build/archive \
+            --ipa-directory mobile/build/ipa
+    artifacts:
+      - mobile/build/ipa/*.ipa
+      - mobile/build/**/*.dSYM
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false

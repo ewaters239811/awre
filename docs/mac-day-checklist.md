@@ -1,0 +1,70 @@
+# ClearPth: One-Day Mac Handoff
+
+Do the account/dashboard steps from Windows first. A borrowed Mac is useful for
+native verification, not a prerequisite for every future release.
+
+## Before The Mac
+
+- [ ] Active Apple Developer membership and a trusted two-factor device.
+- [ ] Confirm proposed app ID `io.clearpth.app` belongs to you and create the
+      matching App Store Connect app record. Record the Team ID and numeric app ID.
+- [ ] Connect the mobile-preparation GitHub branch to Codemagic.
+- [ ] Add an Apple API integration named `clearpth-apple`, its `.p8`, Key ID, and
+      Issuer ID, plus App Store distribution signing resources for this bundle ID.
+- [ ] Set the `clearpth-mobile` environment group listed in `mobile/README.md`.
+- [ ] Make an approved Vercel preview gateway accessible to the test app. Keep
+      production `main`, existing account tables, and the live Site URL unchanged.
+- [ ] Add the exact mobile Supabase redirect URLs listed in `mobile/README.md`.
+- [ ] Configure auth email sending using `docs/auth-email-setup.md`. No receiving
+      mailbox is necessary. Test only addresses/accounts you control.
+
+## On The Mac
+
+Clone the approved mobile branch, not an old ZIP. Select Node 22.22.0 and Xcode
+26.2, or deliberately update the pinned local/cloud pair to a compatible version.
+
+```sh
+npm ci
+cd mobile
+npm ci
+# Create ignored .env.local with the approved PUBLIC mobile settings.
+npm run check
+npm test
+npm run build
+npm run bundle:check
+npx cap sync ios
+npm run preflight
+npx cap open ios
+```
+
+- [ ] Let Swift Package Manager resolve the pinned Capacitor packages. Preserve
+      the generated Package.resolved file after a successful native resolution.
+- [ ] Select your Apple Team in Signing & Capabilities. Keep scheme `App` shared.
+- [ ] Build on the simulator, then on the iPhone if this is a local physical Mac.
+      A remote rental cannot directly use your Windows USB-connected phone.
+- [ ] Test account recovery, saved data, keyboard, light/dark mode, Stillness
+      playback/locking/interruptions, and permissions. Record failures accurately.
+- [ ] Run Codemagic's manual `ios-simulator` workflow.
+- [ ] After acceptance and service setup, run manual `ios-testflight`, then install
+      that **cloud-produced** build through TestFlight on your iPhone.
+- [ ] Confirm a second cloud build works without relying on this Mac's keychain.
+
+## Before Returning The Mac
+
+- [ ] Push the intended native project/settings changes and dependency lockfiles
+      to the mobile branch, not production main.
+- [ ] Keep signing backups in an encrypted owner-accessible vault, not GitHub.
+- [ ] If manual signing was used, retain the certificate **and private key** as
+      a protected `.p12`, its password, and the corresponding provisioning profile.
+- [ ] Retain the Apple `.p8` backup; it can only be downloaded once when created.
+- [ ] Remove your Apple/GitHub/provider sessions and private signing material from
+      the borrowed Mac after verifying backups. Do not revoke working cloud keys.
+
+Public App Store release remains separate: account deletion, approved privacy
+documentation/AI consent, store metadata/screenshots, SDK privacy declarations,
+export-compliance answers, reviewer access, device acceptance, and owner approval
+must be complete. The prepared workflows do not auto-submit to App Review.
+
+If enrollment or signing is not ready that day, an unsigned simulator build is
+still useful. Finish signing from Windows using Codemagic later; do not rush a
+broken public release solely because the Mac must be returned.

@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowJs": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "types": ["vite/client"],
+    "paths": {
+      "@/lib/supabase/client": ["./src/platform/supabase.ts"],
+      "@/lib/check-in-reminder-client": ["./src/platform/reminders.ts"],
+      "@/components/check-in-reminder": ["./src/components/native-reminder.tsx"],
+      "@/*": ["../*"],
+      "next/link": ["./src/platform/link.tsx"],
+      "next/navigation": ["./src/platform/navigation.ts"]
+    }
+  },
+  "include": ["src", "capacitor.config.ts", "vite.config.ts"]
+}

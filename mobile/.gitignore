@@ -1,0 +1,17 @@
+node_modules/
+dist/
+public/
+.env
+.env.*
+!.env.example
+ios/App/App/public/
+ios/App/CapApp-SPM/Packages/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+ios/DerivedData/
+ios/build/
+*.xcuserstate
+xcuserdata/
+*.p8
+*.p12
+*.mobileprovision

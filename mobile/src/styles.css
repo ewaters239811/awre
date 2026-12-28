@@ -1,0 +1,11 @@
+@import "@fontsource/geist/latin-400.css";
+@import "@fontsource/geist/latin-500.css";
+@import "@fontsource/geist/latin-600.css";
+@import "../../app/globals.css";
+
+:root { --font-geist: "Geist"; --font-geist-mono: ui-monospace; }
+body { margin: 0; font-family: var(--font-geist), system-ui, sans-serif; }
+#root > header[data-app-navigation] { padding-top: env(safe-area-inset-top); }
+#root > div[data-app-navigation] { top: calc(env(safe-area-inset-top) + 0.75rem); right: max(1rem, env(safe-area-inset-right)); }
+body[data-stillness-focus="true"] .aura-animated-backdrop { display: none; }
+.clearpth-mobile-start { min-height: 100dvh; display: grid; place-items: center; padding: max(2rem, env(safe-area-inset-top)) 1.5rem; text-align: center; }

@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 
 export async function hasServerAccount() {
@@ -24,6 +24,10 @@ export async function hasServerAccount() {
       },
     },
   );
-  const { data, error } = await client.auth.getUser();
+  const authorization = (await headers()).get("authorization");
+  // Preserve browser cookies; the isolated mobile gateway forwards a verified bearer session.
+  const { data, error } = authorization?.startsWith("Bearer ")
+    ? await client.auth.getUser(authorization.slice(7))
+    : await client.auth.getUser();
   return !error && Boolean(data.user);
 }
