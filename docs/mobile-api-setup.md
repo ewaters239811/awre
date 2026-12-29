@@ -1,0 +1,73 @@
+# ClearPth Mobile API Preview
+
+## Isolation
+
+The mobile preparation uses the existing Vercel project `awre`, branch
+`codex/ios-preparation`, without promoting it to production or moving
+`clearpth.io` / `www.clearpth.io`.
+
+Preview origin:
+
+```text
+https://awre-git-codex-ios-preparation-elijah-waters-projects.vercel.app
+```
+
+Vercel has `CLEARPTH_MOBILE_API_ONLY=true` scoped specifically to that preview
+branch. It must never be set on Production. Root `proxy.ts` then returns 404 for
+website pages, static assets, legacy APIs, and unknown mobile paths. Only health
+and the six existing mobile guidance endpoints are exposed. With the flag unset,
+normal web behavior is preserved. Production `main` is unchanged.
+
+The branch updates Next.js and its matching ESLint configuration to 16.5.3 before
+exposing the preview, addressing the reported Next.js proxy bypass and other
+framework advisories. Remaining shared dependency advisories still require review;
+this is not a claim that the complete dependency tree is vulnerability-free.
+
+## Authentication And Secrets
+
+- POST guidance requests validate a Supabase bearer session on the server.
+- Missing/invalid sessions return 401 before invoking a paid handler.
+- Allowed origins remain `capacitor://localhost`, `http://localhost:5173`, and
+  `http://127.0.0.1:5173`. CORS is not an authentication mechanism.
+- JSON bodies are limited to 128 KiB. The existing 20-per-minute user brake is
+  process-local, not a durable distributed quota. Wider testing requires a shared
+  limiter and cost controls.
+- The preview reuses existing Vercel Preview OpenAI and public Supabase settings.
+  No AI key, refresh token, service-role key, or Vercel bypass secret belongs in
+  the mobile client or Codemagic's public `VITE_` values.
+- The app asks for guidance-sharing consent before sending personal reflection
+  content. Configure native auth redirect URLs separately before recovery testing.
+
+## Access And Verification
+
+Vercel Deployment Protection remains enabled until the owner explicitly approves
+a domain-specific exception for this preview origin. Do not disable protection
+for the project or all previews. A protected preview redirects a native API call
+to Vercel login; adding its URL alone does not make mobile guidance work.
+
+Once the owner-approved exception is active, set `VITE_API_ORIGIN` to the origin
+above in Codemagic's `clearpth-mobile` group and ignored `mobile/.env.local`.
+Keep `MOBILE_RELEASE_READY=false`. Existing simulator artifacts do not gain new
+build-time settings; a future owner-approved build is needed to include them.
+
+With the pinned Node 22 runtime, run in `mobile/`:
+
+```sh
+npm run api:check
+```
+
+This checks the public health response, auth configuration, API-only mode, native
+CORS/preflight, missing-session rejection, untrusted-origin rejection, and blocked
+legacy paths. It sends no personal content and does not invoke an AI provider.
+`aiConfigured` confirms key presence only, not key validity or credit availability.
+
+A separate owner-controlled signed-in test with a synthetic prompt is still
+required to verify real guidance. Do not extract an existing browser session,
+reuse private journals, or claim that a 200 health response proves AI works.
+
+## Reversal
+
+To stop access, remove this single domain's Deployment Protection Exception and
+clear its `VITE_API_ORIGIN` in future test builds. Keep API-only mode enabled while
+the domain is unprotected. Never unset that flag first and accidentally expose
+the complete preview website. No production DNS or database migration is needed.

@@ -37,7 +37,12 @@ export async function OPTIONS(request: Request) {
 export async function GET(request: Request, context: Context) {
   if (!mobileOriginAllowed(request.headers.get("origin"))) return error(request, "Origin is not allowed.", 403);
   if ((await context.params).action !== "health") return error(request, "Not found.", 404);
-  return cors(request, NextResponse.json({ mobileApiVersion: MOBILE_API_VERSION, aiConfigured: Boolean(process.env.OPENAI_API_KEY) }));
+  return cors(request, NextResponse.json({
+    mobileApiVersion: MOBILE_API_VERSION,
+    aiConfigured: Boolean(process.env.OPENAI_API_KEY),
+    authConfigured: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)),
+    apiOnly: process.env.CLEARPTH_MOBILE_API_ONLY === "true",
+  }));
 }
 
 export async function POST(request: Request, context: Context) {

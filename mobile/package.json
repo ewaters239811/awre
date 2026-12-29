@@ -15,6 +15,7 @@
     "ios:sync": "npm run build && cap sync ios",
     "ios:open": "cap open ios",
     "preflight": "node scripts/preflight.mjs",
+    "api:check": "node scripts/check-api.mjs",
     "env:init": "node scripts/init-public-env.mjs",
     "release:check": "node scripts/preflight.mjs --release"
   },

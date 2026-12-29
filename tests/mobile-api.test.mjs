@@ -1,6 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createLoader } from "./load-module.mjs";
+import { NextRequest } from "next/server.js";
+
+test("API-only preview blocks website pages and legacy endpoints without changing the default web mode", () => {
+  const before = process.env.CLEARPTH_MOBILE_API_ONLY;
+  const { proxy } = createLoader()("proxy.ts");
+  const request = (path) => new NextRequest(`https://preview.test${path}`);
+  try {
+    delete process.env.CLEARPTH_MOBILE_API_ONLY;
+    assert.equal(proxy(request("/")).headers.get("x-middleware-next"), "1");
+    assert.equal(proxy(request("/api/guide")).headers.get("x-middleware-next"), "1");
+    process.env.CLEARPTH_MOBILE_API_ONLY = "true";
+    for (const path of ["/api/mobile/health", "/api/mobile/guide", "/api/mobile/onboarding", "/api/mobile/personalize", "/api/mobile/alignment-note", "/api/mobile/being-analysis", "/api/mobile/teaching-quote"])
+      assert.equal(proxy(request(path)).headers.get("x-middleware-next"), "1", path);
+    for (const path of ["/", "/login", "/account", "/api/guide", "/api/onboarding", "/api/mobile/guide/extra", "/api/mobile/unknown", "/api/mobile/constructor", "/_next/static/test.js", "/favicon.ico"])
+      assert.equal(proxy(request(path)).status, 404, path);
+  } finally {
+    if (before === undefined) delete process.env.CLEARPTH_MOBILE_API_ONLY;
+    else process.env.CLEARPTH_MOBILE_API_ONLY = before;
+  }
+});
 
 test("mobile server validation limits origins, body sizes and per-user beta bursts", async () => {
   const mobile = createLoader()("lib/server/mobile-api.ts");

@@ -2,7 +2,8 @@
 
 This is a separate Capacitor 8 + Vite/React client. It imports the existing
 ClearPth screens and domain logic instead of loading the website in a remote
-WebView. The website's package lockfile and deployment remain separate.
+WebView. The website's deployment remains separate; shared dependency updates
+stay on the preparation branch until deliberately reviewed for web production.
 
 ## Status
 
@@ -86,6 +87,10 @@ paid endpoints separately; this gateway does not fix older website endpoint
 exposure. Server credentials and AI keys stay on Vercel.
 `CLEARPTH_MOBILE_ORIGINS` can narrow the server origin list. Defaults are
 `capacitor://localhost`, `http://localhost:5173`, and `http://127.0.0.1:5173`.
+
+See [Mobile API Preview](../docs/mobile-api-setup.md) for the API-only preview
+restriction, domain-specific access approval, and `npm run api:check`. This branch
+updates shared Next.js dependencies for that preview without deploying production.
 
 The single shared server-auth helper gains bearer support while retaining its
 cookie behavior. No existing website page or scoring/saving rule is changed.
