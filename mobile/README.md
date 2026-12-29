@@ -13,9 +13,14 @@ WebView. The website's package lockfile and deployment remain separate.
 - Recovery and confirmation links have the `clearpth://auth/...` handlers.
 - Local 6 PM reminders are opt-in and contain no private scores or writing.
 - Codemagic has manual simulator and TestFlight workflows, with release checks.
-- No Apple signing, cloud build, physical iPhone test, SMTP change, DNS change,
-  or production deployment is performed by preparing these files. The preparation
-  is backed up separately from production on a mobile GitHub branch.
+- The Codemagic application is connected to `codex/ios-preparation`. Public
+  Supabase settings are saved, and releases remain guarded by
+  `MOBILE_RELEASE_READY=false`. See [Codemagic Setup](../docs/codemagic-setup.md)
+  for cloud-build results and outstanding configuration.
+- No Apple signing, physical iPhone test, TestFlight upload, or production
+  deployment has been performed. The preparation is backed up separately from
+  production on a mobile GitHub branch. Auth email delivery was configured and
+  tested separately; see [Email Setup](../docs/auth-email-setup.md).
 
 This is a preparation build, not a claim of native or App Store acceptance.
 
@@ -126,7 +131,8 @@ and syncing the Xcode project on Windows does not compile or sign it.
 ## Codemagic Configuration
 
 The repository-root `codemagic.yaml` has no automatic triggers and never submits
-to public App Review. `ios-simulator` needs no Apple signing credentials.
+to public App Review. Both workflows load the `clearpth-mobile` application
+environment group. `ios-simulator` needs no Apple signing credentials.
 `ios-testflight` is manually selected and uses:
 
 - GitHub repository access, including the branch containing these files.
@@ -177,9 +183,11 @@ manually build in Codemagic, and install the TestFlight update.
 
 ## Known Limits
 
-No Mac/Xcode compilation or physical-device results can be verified from this
-Windows environment. Cloud signing access and Apple approval are external
-requirements. No native account-deletion backend is invented here. Secure
+Local Xcode compilation is not available on Windows; use a Mac or Codemagic's
+cloud Mac for that verification. See the setup notes for the actual cloud-build
+result, and do not treat a compile as a physical-device test. Cloud signing
+access and Apple approval are external requirements. No native account-deletion
+backend is invented here. Secure
 sessions are in Keychain, while the existing reflection mirrors still use the
 app's web storage; assess additional at-rest protection before broader launch.
 The existing mobile plan describes older generated meditation flows; current

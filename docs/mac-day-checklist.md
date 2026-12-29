@@ -5,18 +5,27 @@ native verification, not a prerequisite for every future release.
 
 ## Before The Mac
 
-- [ ] Active Apple Developer membership and a trusted two-factor device.
+- [ ] Finish the pending Apple Developer enrollment and have a trusted two-factor
+      device available. Signing and TestFlight remain blocked until enrollment is active.
 - [ ] Confirm proposed app ID `io.clearpth.app` belongs to you and create the
       matching App Store Connect app record. Record the Team ID and numeric app ID.
-- [ ] Connect the mobile-preparation GitHub branch to Codemagic.
+- [x] Connect `codex/ios-preparation` to Codemagic as **ClearPth iOS**, through the
+      public repository's HTTPS URL. Both manual workflows are recognized.
 - [ ] Add an Apple API integration named `clearpth-apple`, its `.p8`, Key ID, and
       Issuer ID, plus App Store distribution signing resources for this bundle ID.
-- [ ] Set the `clearpth-mobile` environment group listed in `mobile/README.md`.
+- [ ] Finish the `clearpth-mobile` environment group listed in `mobile/README.md`.
+      The public Supabase URL/key and `MOBILE_RELEASE_READY=false` are saved.
+      The preview API origin, actual Apple IDs, and approved privacy URL remain pending.
 - [ ] Make an approved Vercel preview gateway accessible to the test app. Keep
       production `main`, existing account tables, and the live Site URL unchanged.
 - [ ] Add the exact mobile Supabase redirect URLs listed in `mobile/README.md`.
-- [ ] Configure auth email sending using `docs/auth-email-setup.md`. No receiving
-      mailbox is necessary. Test only addresses/accounts you control.
+- [x] Configure auth email sending using `docs/auth-email-setup.md`. The owner
+      confirmed the live website's reset-email, password-change, and sign-in test.
+      Native recovery still needs an installed-app test.
+
+See [Codemagic Setup](codemagic-setup.md) for dashboard links, build status, and
+the remaining Windows setup. Always check the branch in the build dialog; do not
+run the production `main` branch, which does not contain the mobile workflow.
 
 ## On The Mac
 

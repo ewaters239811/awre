@@ -8,6 +8,8 @@ workflows:
     environment:
       node: 22.22.0
       xcode: 26.2
+      groups:
+        - clearpth-mobile
     scripts:
       - name: Install shared and mobile dependencies
         script: |
@@ -18,7 +20,7 @@ workflows:
       - name: Verify and bundle the mobile client
         script: |
           set -euo pipefail
-          npm test
+          node --test "tests/*.test.mjs"
           cd mobile
           npm run check
           npm test
@@ -65,7 +67,7 @@ workflows:
       - name: Test and bundle
         script: |
           set -euo pipefail
-          npm test
+          node --test "tests/*.test.mjs"
           npm run lint
           cd mobile
           npm run check

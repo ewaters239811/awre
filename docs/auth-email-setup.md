@@ -1,29 +1,50 @@
 # ClearPth Signup And Password Reset Email
 
 The owner requested **sending authentication emails only**, not a paid receiving
-mailbox. No new email API is needed in the app: Supabase Auth already sends the
-signup/recovery messages. Configure its SMTP delivery instead.
+mailbox. No new email API is needed in the app: Supabase Auth sends the
+signup/recovery messages through the configured SMTP provider.
 
-## Suggested Setup: Resend SMTP
+## Current Status
 
-This is a prepared option, not an account, purchase, or DNS change already made.
-The owner must create or choose the provider account and verify the domain.
+- Resend shows the existing `clearpth.io` sending domain as **Verified**.
+- Vercel has the provider-supplied DKIM TXT record at `resend._domainkey`,
+  SPF TXT record at `send`, and bounce-handling MX record at `send` (priority 10).
+  Website DNS records were not edited.
+- The key named `ClearPth Supabase Auth` has **Sending access** limited to
+  `clearpth.io`. Its value is stored in Supabase, not in this project.
+- Supabase custom SMTP is enabled with the connection details below. The saved
+  settings and hidden stored-password state were verified after a page reload.
+- The Site URL remains `https://www.clearpth.io`. Exact `www` redirect URLs for
+  `/reset-password`, `/auth/callback`, and `/auth/confirm` were added alongside
+  the existing apex-domain and localhost redirects.
+- The existing reset template still uses `{{ .ConfirmationURL }}`. Signup and
+  email-confirmation preferences were not changed.
+- **Password reset tested:** one owner-authorized reset email was requested
+  through the live website, and Resend reported it as Delivered. The owner then
+  confirmed that resetting the password and signing in with the new password worked.
+- Native iOS recovery and signup-confirmation delivery have not been tested.
 
-1. Create a Resend account and add `auth.clearpth.io` as the sending domain.
-   Using this subdomain keeps transactional sending separate from the website.
+## Configuration Reference
+
+These steps describe the configured service, not additional changes to perform.
+
+1. Use the existing Resend account and verified `clearpth.io` sending domain.
+   A dedicated sending subdomain can be introduced later with separate verification;
+   `auth.clearpth.io` is not the currently configured sending domain.
 2. Add exactly the DKIM/SPF/return-path DNS records Resend supplies. Do not change
    the website's root A/CNAME records or replace existing receiving-mail MX records.
    Never add two SPF records at the same hostname; follow the provider's merge
    instructions if a record already exists. Wait for domain verification.
-3. Create a sending API key in Resend. Store it securely; do not paste it into
-   chat, a `NEXT_PUBLIC_`/`VITE_` variable, or a committed file.
+3. Use a dedicated sending-only API key restricted to `clearpth.io`. Store it
+   securely; do not paste it into chat, a `NEXT_PUBLIC_`/`VITE_` variable, or a
+   committed file. Creating or replacing a key requires owner approval.
 4. In Supabase: **Authentication > Email > SMTP Settings** (under Notifications
    in the current dashboard), enable custom SMTP and enter:
 
    | Setting | Value |
    | --- | --- |
    | Sender name | ClearPth |
-   | Sender address | `noreply@auth.clearpth.io` |
+   | Sender address | `noreply@clearpth.io` |
    | Host | `smtp.resend.com` |
    | Port | `465` |
    | Username | `resend` |
@@ -56,7 +77,10 @@ Yahoo, or other valid email providers; no app mailbox whitelist is needed.
 - Check both providers' current sending limits and billing before inviting users.
 
 The SMTP password belongs in Supabase's dashboard, not the website or mobile app
-environment. No live email delivery has been configured or tested by these files.
+environment. Provider configuration was performed through the dashboards; these
+notes contain no credential value. The live website's password-reset flow passed
+the owner-controlled test; the new password was entered by the owner, not the agent.
+This does not claim verification of native recovery or every recipient's mailbox.
 
 Official references:
 [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp),

@@ -154,6 +154,7 @@ test("Codemagic workflows are manual, build from bundled assets, and do not publ
     assert.equal(workflow.triggering, undefined);
     assert.equal(workflow.environment.node, "22.22.0");
     assert.equal(String(workflow.environment.xcode), "26.2");
+    assert.deepEqual(workflow.environment.groups, ["clearpth-mobile"]);
     assert.ok(workflow.scripts.some(({ script }) => script.includes("npx cap sync ios")));
   }
   assert.equal(yaml.workflows["ios-simulator"].environment.ios_signing, undefined);
@@ -165,4 +166,8 @@ test("Codemagic workflows are manual, build from bundled assets, and do not publ
   const config = fs.readFileSync(path.join(root, "capacitor.config.ts"), "utf8");
   assert.match(config, /webDir: "dist"/);
   assert.doesNotMatch(config, /server:\s*\{/);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  assert.equal(manifest.scripts.test, 'node --test "tests/*.test.mjs"');
+  for (const workflow of Object.values(yaml.workflows))
+    assert.ok(workflow.scripts.some(({ script }) => script.includes('node --test "tests/*.test.mjs"')));
 });

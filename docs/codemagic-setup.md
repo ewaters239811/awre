@@ -1,0 +1,88 @@
+# ClearPth Codemagic Setup
+
+## Configured
+
+- Application: **ClearPth iOS**, in the owner's personal Codemagic account.
+- Repository: `https://github.com/ewaters239811/awre.git`, connected as a public
+  HTTPS repository. No private GitHub repository permission was needed for this connection.
+- Mobile branch: `codex/ios-preparation`. Production `main` remains separate.
+- Workflows: `ios-simulator` and `ios-testflight`, defined in root `codemagic.yaml`.
+  Neither has automatic triggers. Public App Review submission is disabled.
+- Application environment group: `clearpth-mobile`, with the existing public
+  Supabase URL and publishable key, and `MOBILE_RELEASE_READY=false`.
+- No OpenAI, SMTP, Supabase service-role, or Apple private key was copied into
+  application environment variables. The two public Supabase values are also
+  marked secret in Codemagic to avoid unnecessary build-log output.
+- Billing showed 250 unused free Mac mini M2 minutes at setup. Pay-as-you-go was
+  not enabled and no paid plan was selected. Recheck the live allowance before
+  future builds; this is not an unlimited free-build guarantee.
+
+[Application settings](https://codemagic.io/app/6b3334598dc70bacebe04ed3/settings)
+
+## First Simulator Build
+
+The owner approved one unsigned simulator build with a 60-minute workflow limit.
+Build #1 was started from commit `cc7809d` of the mobile branch, using Node 22.22.0
+and Xcode 26.2 on Mac mini M2. It failed after 2m 14s before Xcode ran: the root
+test command passed a directory to Node 22, which expects explicit test files or
+glob patterns. Dependency installation completed. Native compilation is not yet
+verified by this build.
+
+The correction was verified locally with the pinned Node 22.22.0 runtime:
+169 web tests and eight mobile tests pass, as do mobile TypeScript, the Vite
+production bundle, bundle boundary checks, and Capacitor iOS sync. These are
+not a substitute for completing the cloud Xcode compile.
+
+[Build #1](https://codemagic.io/app/6b3334598dc70bacebe04ed3/build/6b333623ddf4d4e19cd328bc)
+
+This initial commit does not import the application environment group into the
+simulator workflow. It checks compilation without connecting a user's account.
+The prepared workflow update imports `clearpth-mobile` into future simulator
+builds and uses quoted test-file globs for Node 22 compatibility. The API origin
+must still be configured before testing personalized guidance. Any additional
+cloud run after this failed attempt requires owner approval.
+
+An unsigned simulator `.app` cannot be installed on an iPhone. A successful
+compile is not a device test, a signed archive, TestFlight installation, or App
+Store approval. No TestFlight workflow was started during this setup.
+
+## Remaining Before TestFlight
+
+1. Complete the pending Apple Developer enrollment. This can be followed up from
+   Windows; do not rely on the one Mac day to resolve enrollment delays.
+2. Register the proposed bundle ID `io.clearpth.app` and create the matching App
+   Store Connect app. Record the actual Apple Team ID and numeric app ID.
+3. With owner approval, create a dedicated App Store Connect API key with App
+   Manager access, preserve its one-time `.p8` download in an encrypted owner
+   backup, and connect it under the name `clearpth-apple` in Codemagic's Developer
+   Portal integration. No integration was saved while enrollment was pending.
+4. Add an App Store distribution certificate with its private key, and the
+   matching provisioning profile, in Codemagic's Code signing identities. An
+   App Store Connect API key alone does not provide a signing certificate.
+5. Make the mobile preview gateway accessible through an approved Vercel access
+   configuration and set `VITE_API_ORIGIN`. The existing preview was protected;
+   no protection-bypass token is to be embedded in the app. Do not point at the
+   live website before its mobile gateway is deliberately deployed there.
+6. Add the mobile Supabase redirects listed in `mobile/README.md`, without
+   removing working web URLs or changing the live Site URL.
+7. Set real values for `MOBILE_OWNER_TEAM_ID`, `APP_STORE_APPLE_ID`, and
+   `MOBILE_PRIVACY_URL` in `clearpth-mobile`. Keep `MOBILE_RELEASE_READY=false`
+   until device acceptance, privacy requirements, and owner approval are complete.
+8. Use the [Mac-Day Checklist](mac-day-checklist.md) for physical-device testing,
+   signing verification, and a cloud-produced TestFlight install.
+
+## Future Builds From Windows
+
+1. Commit and push intended mobile changes to `codex/ios-preparation`, not `main`.
+2. Open the application in Codemagic and choose Start new build.
+3. Explicitly select the mobile branch and `ClearPth iOS Simulator`. Keep SSH/VNC
+   and highest-priority options off unless specifically needed and approved.
+4. Review logs and artifacts. After all signing and release requirements are met,
+   manually select the TestFlight workflow for an owner-approved upload.
+
+The TestFlight workflow does not submit to public App Review. The owner's
+App Store Connect setup and signing resources are required for future uploads;
+they should not depend solely on a borrowed Mac's local keychain.
+
+References: [Codemagic iOS signing](https://docs.codemagic.io/yaml-code-signing/signing-ios/),
+[Xcode 26.2 image](https://docs.codemagic.io/specs-macos/xcode-26-2/).
