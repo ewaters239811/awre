@@ -6,6 +6,8 @@ export const MOBILE_BODY_LIMIT = 128 * 1024;
 
 export function mobileOriginAllowed(origin: string | null) {
   if (!origin) return true; // Native HTTP does not always send an Origin header.
+  // Temporary owner-approved synthetic test origin; remove after verification.
+  if (process.env.VERCEL_ENV === "preview" && process.env.CLEARPTH_MOBILE_API_ONLY === "true" && origin === "http://127.0.0.1:5174") return true;
   const configured = process.env.CLEARPTH_MOBILE_ORIGINS ?? "capacitor://localhost,http://localhost:5173,http://127.0.0.1:5173";
   return configured.split(",").map((item) => item.trim()).filter(Boolean).includes(origin);
 }

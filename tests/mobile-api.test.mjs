@@ -36,6 +36,25 @@ test("mobile server validation limits origins, body sizes and per-user beta burs
   await assert.rejects(mobile.readMobileBody(body(JSON.stringify({ text: "x".repeat(128 * 1024) }))));
 });
 
+test("temporary local test origin is restricted to the isolated API preview", () => {
+  const before = { preview: process.env.VERCEL_ENV, apiOnly: process.env.CLEARPTH_MOBILE_API_ONLY };
+  const { mobileOriginAllowed } = createLoader()("lib/server/mobile-api.ts");
+  try {
+    process.env.VERCEL_ENV = "preview";
+    delete process.env.CLEARPTH_MOBILE_API_ONLY;
+    assert.equal(mobileOriginAllowed("http://127.0.0.1:5174"), false);
+    process.env.CLEARPTH_MOBILE_API_ONLY = "true";
+    assert.equal(mobileOriginAllowed("http://127.0.0.1:5174"), true);
+    assert.equal(mobileOriginAllowed("https://evil.test"), false);
+    process.env.VERCEL_ENV = "production";
+    assert.equal(mobileOriginAllowed("http://127.0.0.1:5174"), false);
+  } finally {
+    for (const [name, value] of [["VERCEL_ENV", before.preview], ["CLEARPTH_MOBILE_API_ONLY", before.apiOnly]]) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+  }
+});
+
 test("the mobile gateway rejects unsigned and disallowed requests before calling any paid handler", async () => {
   const calls = [];
   let signedIn = false;
