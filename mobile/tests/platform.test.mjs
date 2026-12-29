@@ -171,3 +171,14 @@ test("Codemagic workflows are manual, build from bundled assets, and do not publ
   for (const workflow of Object.values(yaml.workflows))
     assert.ok(workflow.scripts.some(({ script }) => script.includes('node --test "tests/*.test.mjs"')));
 });
+
+test("the local signed-in diagnostic stays separate from app history and the production entry", () => {
+  const diagnostic = fs.readFileSync(path.join(root, "src/api-test.ts"), "utf8");
+  assert.match(diagnostic, /!import\.meta\.env\.DEV/);
+  assert.match(diagnostic, /conversationMemory: "", onboardingProfile: null/);
+  assert.match(diagnostic, /response\.status !== 200 \|\| payload\.enabled !== true/);
+  assert.match(diagnostic, /signOut\(\{ scope: "local" \}\)/);
+  assert.doesNotMatch(diagnostic, /account-data|guide-storage|onboarding-storage|MobileApp/);
+  for (const file of ["src/main.tsx", "index.html"])
+    assert.doesNotMatch(fs.readFileSync(path.join(root, file), "utf8"), /api-test/);
+});

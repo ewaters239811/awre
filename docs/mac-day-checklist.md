@@ -23,8 +23,10 @@ native verification, not a prerequisite for every future release.
       production `main`, existing account tables, and the live Site URL unchanged.
       The API-only preview's single-domain exception is active. Public health,
       CORS, unsigned/invalid-session rejection, and blocked-page checks pass.
-- [ ] Complete a signed-in synthetic guidance test against that preview. No paid
-      AI test or installed-app service test has been performed yet.
+- [x] Complete a signed-in synthetic guidance test against that preview. One
+      request returned HTTP 200 with generated guidance and three follow-ups.
+      The temporary extra loopback origin was removed and the local test session
+      signed out. Installed-app service testing remains pending.
 - [ ] Add the exact mobile Supabase redirect URLs listed in `mobile/README.md`.
 - [x] Configure auth email sending using `docs/auth-email-setup.md`. The owner
       confirmed the live website's reset-email, password-change, and sign-in test.

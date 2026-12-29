@@ -11,7 +11,8 @@
 - Application environment group: `clearpth-mobile`, with the existing public
   Supabase URL and publishable key, the mobile preview `VITE_API_ORIGIN`, and
   `MOBILE_RELEASE_READY=false`. The owner-approved API preview exception is active,
-  and public reachability/authentication-rejection checks pass; see
+  and public reachability/authentication-rejection checks plus a signed-in
+  synthetic AI guidance test pass; see
   [Mobile API Preview](mobile-api-setup.md).
 - No OpenAI, SMTP, Supabase service-role, or Apple private key was copied into
   application environment variables. The two public Supabase values are also
@@ -86,11 +87,12 @@ Review affected packages and exposure before release; do not blindly run
 4. Add an App Store distribution certificate with its private key, and the
    matching provisioning profile, in Codemagic's Code signing identities. An
    App Store Connect API key alone does not provide a signing certificate.
-5. Complete a signed-in synthetic guidance test against the API-only preview.
-   Its single-domain Vercel exception is active, `VITE_API_ORIGIN` is saved in
-   Codemagic, and public health/CORS/rejection checks pass. No protection-bypass
-   token is embedded in the app. Do not point at the live website before its
-   mobile gateway is deliberately deployed there.
+5. Test the API connection in an installed app built with the saved
+   `VITE_API_ORIGIN`. The signed-in local diagnostic already received a real
+   generated response and three follow-ups from the isolated preview; this is
+   not yet an iPhone acceptance test. Its single-domain Vercel exception remains
+   active with no protection-bypass secret in the app. Do not point at the live
+   website before its mobile gateway is deliberately deployed there.
 6. Add the mobile Supabase redirects listed in `mobile/README.md`, without
    removing working web URLs or changing the live Site URL.
 7. Set real values for `MOBILE_OWNER_TEAM_ID`, `APP_STORE_APPLE_ID`, and

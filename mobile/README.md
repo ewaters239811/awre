@@ -27,8 +27,8 @@ This is a preparation build, not a claim of native or App Store acceptance.
 
 ### Verification Performed
 
-- Website: 169 tests, ESLint, and an isolated production build pass.
-- Mobile: eight tests, TypeScript, production bundle, bundle boundary scan, and
+- Website: 170 tests, ESLint, and an isolated production build pass.
+- Mobile: nine tests, TypeScript, production bundle, bundle boundary scan, and
   Capacitor iOS sync pass on Windows.
 - Cloud: Codemagic Build #2 on `4f99764` passed the checks and unsigned Xcode 26.2
   simulator compile in 9m 33s, producing `App.app.zip`. See
@@ -40,6 +40,10 @@ This is a preparation build, not a claim of native or App Store acceptance.
   records. The cloud build verifies compilation only, not simulator launch,
   OS Keychain behavior, notification delivery, screen-lock audio, signing, or
   TestFlight installation.
+- An owner-controlled local diagnostic also verified a real signed-in guidance
+  response from the mobile preview, using only a synthetic prompt. It returned
+  generated guidance and three follow-ups without reading or writing saved chat
+  history. The temporary extra test origin was removed after the request.
 
 ## Windows Setup
 
@@ -66,8 +70,8 @@ from the existing web configuration into an ignored mobile `.env.local`, without
 overwriting an existing mobile file. It never copies server credentials. During
 this preparation it was used for the public connection only. The API preview
 origin is now saved separately. Its owner-approved domain exception is active;
-public health/CORS/rejection checks pass, while a signed-in guidance test and
-installed-app verification remain pending.
+public health/CORS/rejection checks and a signed-in guidance test pass.
+Installed-app verification remains pending.
 Only these public values belong in the mobile configuration:
 
 | Variable | Meaning |
@@ -97,6 +101,19 @@ updates shared Next.js dependencies for that preview without deploying productio
 The single shared server-auth helper gains bearer support while retaining its
 cookie behavior. No existing website page or scoring/saving rule is changed.
 Root TypeScript/ESLint exclusions keep mobile dependencies out of the web build.
+
+### Local Signed-In Diagnostic
+
+On the Vite **development** server, open `http://127.0.0.1:5173/api-test.html`.
+Use an already-approved origin; if another server uses that port, arrange an
+explicit, temporary preview-only origin instead of disabling CORS or stopping
+an unrelated server. Sign in directly, then choose **Run one AI test**. Each run
+can use existing OpenAI credits. The screen shows a generated-response pass only
+for HTTP 200, `enabled: true`, and nonempty reply text.
+
+This entry is separate from `index.html` and guarded to run only in development
+on loopback. It loads no account history and is not part of the production app
+entry. Use **Sign out here** afterward; it signs out only that local test session.
 
 ## Supabase Links And Email
 

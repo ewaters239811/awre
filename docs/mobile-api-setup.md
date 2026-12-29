@@ -72,9 +72,8 @@ include them.
   endpoints and for an invalid bearer session. Another preview still redirects
   to Vercel login (302), and `www.clearpth.io` returns 200. Production `main`
   remains `92f7d31a2e81426a4719bf090f5f3d01ace99e49`.
-- The signed-in synthetic guidance test and actual installed-app tests remain
-  pending. No personal content or paid AI request was sent, and no new Codemagic
-  build ran.
+- The signed-in synthetic guidance test passed; see below. Actual installed-app
+  tests remain pending. No new Codemagic build ran.
 - The updated branch's audit no longer reports Next.js; 18 other shared
   dependency advisories remain (10 moderate, seven high, one critical). The
   critical item is development-tooling `cross-spawn` on Windows. No claim is
@@ -93,9 +92,34 @@ CORS/preflight, missing-session rejection, untrusted-origin rejection, and block
 legacy paths. It sends no personal content and does not invoke an AI provider.
 `aiConfigured` confirms key presence only, not key validity or credit availability.
 
-A separate owner-controlled signed-in test with a synthetic prompt is still
-required to verify real guidance. Do not extract an existing browser session,
-reuse private journals, or claim that a 200 health response proves AI works.
+## Signed-In Guidance Test
+
+The owner signed in manually through the development-only `mobile/api-test.html`
+screen. It uses the same Supabase client and mobile API transport, but never loads
+account sync, profiles, journals, or saved conversations. Only a fixed synthetic
+creative-project prompt was sent, with empty conversation memory and a null
+onboarding profile. It does not write chat messages to the account.
+
+The real preview returned **HTTP 200**, `enabled: true`, a generated reflection,
+and **three follow-up prompts**. The prompt was neither a greeting nor crisis
+language, so it did not use either canned-response branch. This confirms a valid
+Supabase session can reach the preview guidance handler and receive a real
+OpenAI-generated result, rather than the configured fallback.
+
+Port 5173 was already occupied by a different local preview. The exact loopback
+origin `http://127.0.0.1:5174` was temporarily allowed only when both Vercel Preview
+and API-only mode were active. After the successful request, the exception was
+removed and the deployed preflight was verified to return **403** again. The
+owner's local diagnostic session was signed out; no other sessions were signed
+out. No production-main change or native build was made.
+
+This is one real AI request using existing API credits, not a load test or a test
+of all six AI handlers. Native Keychain, iPhone/WKWebView behavior, recovery deep
+links, and a cloud-built app with the saved API origin still need acceptance.
+
+To repeat safely, use the local diagnostic at an approved loopback origin and
+sign in directly. Never extract a browser session or use private journals as
+fixtures. A 200 health response alone does not prove AI generation works.
 
 ## Reversal
 
