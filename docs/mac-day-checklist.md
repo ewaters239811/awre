@@ -11,6 +11,8 @@ native verification, not a prerequisite for every future release.
       matching App Store Connect app record. Record the Team ID and numeric app ID.
 - [x] Connect `codex/ios-preparation` to Codemagic as **ClearPth iOS**, through the
       public repository's HTTPS URL. Both manual workflows are recognized.
+- [x] Verify the unsigned cloud compile: Build #2 on `4f99764` passed in 9m 33s
+      and produced a simulator `.app`. Launch and physical-device tests remain pending.
 - [ ] Add an Apple API integration named `clearpth-apple`, its `.p8`, Key ID, and
       Issuer ID, plus App Store distribution signing resources for this bundle ID.
 - [ ] Finish the `clearpth-mobile` environment group listed in `mobile/README.md`.
@@ -53,7 +55,8 @@ npx cap open ios
       A remote rental cannot directly use your Windows USB-connected phone.
 - [ ] Test account recovery, saved data, keyboard, light/dark mode, Stillness
       playback/locking/interruptions, and permissions. Record failures accurately.
-- [ ] Run Codemagic's manual `ios-simulator` workflow.
+- [ ] Rerun Codemagic's manual `ios-simulator` workflow after any Mac-day project
+      changes. The Windows-prepared baseline already compiles in the cloud.
 - [ ] After acceptance and service setup, run manual `ios-testflight`, then install
       that **cloud-produced** build through TestFlight on your iPhone.
 - [ ] Confirm a second cloud build works without relying on this Mac's keychain.

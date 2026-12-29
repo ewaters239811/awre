@@ -29,12 +29,16 @@ This is a preparation build, not a claim of native or App Store acceptance.
 - Website: 169 tests, ESLint, and an isolated production build pass.
 - Mobile: eight tests, TypeScript, production bundle, bundle boundary scan, and
   Capacitor iOS sync pass on Windows.
+- Cloud: Codemagic Build #2 on `4f99764` passed the checks and unsigned Xcode 26.2
+  simulator compile in 9m 33s, producing `App.app.zip`. See
+  [Codemagic Setup](../docs/codemagic-setup.md) for the build link and audit notes.
 - Browser checks at 320, 390, and 1440 pixels cover nine shared screens without
   horizontal overflow. Mocked services verify bearer-only chat, the password
   recovery request and form, password update, Stillness focus, and theme controls.
-- These tests use synthetic accounts and do not send real emails or write user
-  records. They do not verify Xcode compilation, OS Keychain behavior, notification
-  delivery, screen-lock audio, signing, or TestFlight installation.
+- Browser tests use synthetic accounts and do not send real emails or write user
+  records. The cloud build verifies compilation only, not simulator launch,
+  OS Keychain behavior, notification delivery, screen-lock audio, signing, or
+  TestFlight installation.
 
 ## Windows Setup
 

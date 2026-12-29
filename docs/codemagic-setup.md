@@ -46,6 +46,30 @@ An unsigned simulator `.app` cannot be installed on an iPhone. A successful
 compile is not a device test, a signed archive, TestFlight installation, or App
 Store approval. No TestFlight workflow was started during this setup.
 
+## Successful Simulator Retry
+
+The owner approved one retry. Build #2 used corrected commit `4f99764` on
+`codex/ios-preparation` and finished successfully in **9m 33s**, with Node 22.22.0
+and Xcode 26.2 on Mac mini M2. No duplicate retry was started.
+
+- Shared tests, mobile tests, TypeScript, bundle checks, iOS sync, and preflight passed.
+- The unsigned Xcode build completed in 1m 49s with `BUILD SUCCEEDED`.
+- Codemagic produced `App.app.zip` (5.46 MB), containing a simulator app for
+  arm64 and x86_64. Download it from the build's Artifacts section.
+- This verifies cloud compilation from Windows, not simulator launch, device
+  behavior, Apple signing, TestFlight installation, or App Store readiness.
+- No paid billing, TestFlight upload, App Review submission, or production-main
+  deployment was enabled. The API origin remains unset; AI service connectivity
+  and native account flows still need acceptance testing.
+
+[Build #2 and simulator artifact](https://codemagic.io/app/6b3334598dc70bacebe04ed3/build/6b333894ddf4d4e19cd329bd)
+
+The shared web dependency installation reported 20 audit advisories (10 moderate,
+eight high, two critical); the separate mobile install reported zero. These
+advisories were not investigated or remediated as part of the compile test.
+Review affected packages and exposure before release; do not blindly run
+`npm audit fix` or assume the mobile audit covers shared web dependencies.
+
 ## Remaining Before TestFlight
 
 1. Complete the pending Apple Developer enrollment. This can be followed up from
