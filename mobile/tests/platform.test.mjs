@@ -132,6 +132,16 @@ test("signed builds fail closed until owner and backend configuration is supplie
   assert.match(result.stderr, /VITE_API_ORIGIN/);
 });
 
+test("connected API checks reject missing public client settings before any requests", () => {
+  const result = spawnSync(process.execPath, [path.join(root, "scripts/check-api.mjs")], {
+    encoding: "utf8", env: { ...process.env, VITE_SUPABASE_URL: "", VITE_SUPABASE_PUBLISHABLE_KEY: "", VITE_API_ORIGIN: "" },
+  });
+  assert.equal(result.status, 1);
+  for (const name of ["VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY", "VITE_API_ORIGIN"])
+    assert.match(result.stderr, new RegExp(name));
+  assert.doesNotMatch(result.stdout, /PASS:/);
+});
+
 test("iOS project XML is valid and the cloud shared scheme points to its actual App target", () => {
   const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "" });
   for (const file of ["ios/App/App/Info.plist", "ios/App/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme", "ios/App/App/Base.lproj/LaunchScreen.storyboard"]) {
@@ -158,6 +168,7 @@ test("Codemagic workflows are manual, build from bundled assets, and do not publ
     assert.ok(workflow.scripts.some(({ script }) => script.includes("npx cap sync ios")));
   }
   assert.equal(yaml.workflows["ios-simulator"].environment.ios_signing, undefined);
+  assert.ok(yaml.workflows["ios-simulator"].scripts.some(({ script }) => script.includes("npm run api:check")));
   const signed = yaml.workflows["ios-testflight"];
   assert.equal(signed.environment.ios_signing.bundle_identifier, "io.clearpth.app");
   assert.equal(signed.publishing.app_store_connect.submit_to_app_store, false);

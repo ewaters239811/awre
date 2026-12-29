@@ -8,6 +8,11 @@
 - Mobile branch: `codex/ios-preparation`. Production `main` remains separate.
 - Workflows: `ios-simulator` and `ios-testflight`, defined in root `codemagic.yaml`.
   Neither has automatic triggers. Public App Review submission is disabled.
+- The connected simulator workflow now requires all three valid public client
+  settings and runs `npm run api:check` before bundling. It checks health, CORS,
+  and rejection behavior without sending personal content or calling a paid AI
+  provider. A fresh Codemagic sign-in and free-allowance check are needed before
+  starting the next owner-authorized run.
 - Application environment group: `clearpth-mobile`, with the existing public
   Supabase URL and publishable key, the mobile preview `VITE_API_ORIGIN`, and
   `MOBILE_RELEASE_READY=false`. The owner-approved API preview exception is active,

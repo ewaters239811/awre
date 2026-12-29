@@ -5,9 +5,8 @@ import { validatePublicConfiguration } from "./config.mjs";
 let local = {};
 try { local = parseEnv(await fs.readFile(new URL("../.env.local", import.meta.url), "utf8")); } catch {}
 const env = { ...local, ...process.env };
-const origin = env.VITE_API_ORIGIN?.replace(/\/+$/, "");
-const failures = validatePublicConfiguration({ VITE_API_ORIGIN: origin });
-if (!origin) failures.push("VITE_API_ORIGIN is not configured.");
+const origin = env.VITE_API_ORIGIN?.trim().replace(/\/+$/, "");
+const failures = validatePublicConfiguration(env, true);
 if (failures.length) {
   console.error(failures.join("\n"));
   process.exitCode = 1;

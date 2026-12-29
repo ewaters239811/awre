@@ -17,6 +17,8 @@ workflows:
           npm ci
           cd mobile
           npm ci
+      - name: Verify the mobile API connection
+        script: cd mobile && npm run api:check
       - name: Verify and bundle the mobile client
         script: |
           set -euo pipefail

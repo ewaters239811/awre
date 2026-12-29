@@ -28,7 +28,7 @@ This is a preparation build, not a claim of native or App Store acceptance.
 ### Verification Performed
 
 - Website: 170 tests, ESLint, and an isolated production build pass.
-- Mobile: nine tests, TypeScript, production bundle, bundle boundary scan, and
+- Mobile: ten tests, TypeScript, production bundle, bundle boundary scan, and
   Capacitor iOS sync pass on Windows.
 - Cloud: Codemagic Build #2 on `4f99764` passed the checks and unsigned Xcode 26.2
   simulator compile in 9m 33s, producing `App.app.zip`. See
@@ -161,6 +161,8 @@ and syncing the Xcode project on Windows does not compile or sign it.
 The repository-root `codemagic.yaml` has no automatic triggers and never submits
 to public App Review. Both workflows load the `clearpth-mobile` application
 environment group. `ios-simulator` needs no Apple signing credentials.
+It validates all three public client settings and runs the cookie-free mobile
+API connection checks before bundling. These probes do not invoke an AI provider.
 `ios-testflight` is manually selected and uses:
 
 - GitHub repository access, including the branch containing these files.
