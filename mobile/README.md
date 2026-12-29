@@ -65,8 +65,9 @@ Alternatively, `npm run env:init` copies only a verified public Supabase URL/key
 from the existing web configuration into an ignored mobile `.env.local`, without
 overwriting an existing mobile file. It never copies server credentials. During
 this preparation it was used for the public connection only. The API preview
-origin is now saved separately, but still awaits domain-specific Vercel access
-approval before native guidance can connect.
+origin is now saved separately. Its owner-approved domain exception is active;
+public health/CORS/rejection checks pass, while a signed-in guidance test and
+installed-app verification remain pending.
 Only these public values belong in the mobile configuration:
 
 | Variable | Meaning |
