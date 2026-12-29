@@ -45,10 +45,33 @@ a domain-specific exception for this preview origin. Do not disable protection
 for the project or all previews. A protected preview redirects a native API call
 to Vercel login; adding its URL alone does not make mobile guidance work.
 
-Once the owner-approved exception is active, set `VITE_API_ORIGIN` to the origin
-above in Codemagic's `clearpth-mobile` group and ignored `mobile/.env.local`.
-Keep `MOBILE_RELEASE_READY=false`. Existing simulator artifacts do not gain new
-build-time settings; a future owner-approved build is needed to include them.
+`VITE_API_ORIGIN` is saved as the origin above in Codemagic's `clearpth-mobile`
+group and ignored `mobile/.env.local`. The connection is not yet usable outside
+the owner's Vercel session: the domain-specific exception is awaiting approval.
+`MOBILE_RELEASE_READY` remains `false`. Existing simulator artifacts do not gain
+new build-time settings; a future owner-approved build is needed to include them.
+
+### Verified Preparation
+
+- Commit `919708d` is backed up on the mobile branch. Vercel deployment
+  `561QPckriviZ4kvVx5mGz4djvQsb` completed as Preview, not Production.
+- The owner's Vercel-authenticated browser sees health version 1 with
+  `aiConfigured`, `authConfigured`, and `apiOnly` all true. This does not prove
+  signed-out/native reachability or AI key validity.
+- 170 web tests, eight mobile tests, ESLint, mobile TypeScript, and the isolated
+  production-mode Next.js build passed. The first build in OneDrive hit a file
+  lock; the clean worktree build outside OneDrive passed.
+- Nine local HTTP probes verified health, CORS/preflight, 401 for unsigned
+  guidance, 403 for an untrusted origin, and 404 for pages, static assets, legacy
+  APIs, and unknown mobile routes. No AI provider was called.
+- The unauthenticated deployed `api:check`, signed-in synthetic guidance test,
+  and actual installed-app tests remain pending. No new Codemagic build ran.
+- The updated branch's audit no longer reports Next.js; 18 other shared
+  dependency advisories remain (10 moderate, seven high, one critical). The
+  critical item is development-tooling `cross-spawn` on Windows. No claim is
+  made that these remaining advisories are resolved or apply to every route.
+
+[Verified preview deployment](https://vercel.com/elijah-waters-projects/awre/561QPckriviZ4kvVx5mGz4djvQsb)
 
 With the pinned Node 22 runtime, run in `mobile/`:
 

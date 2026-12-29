@@ -9,7 +9,9 @@
 - Workflows: `ios-simulator` and `ios-testflight`, defined in root `codemagic.yaml`.
   Neither has automatic triggers. Public App Review submission is disabled.
 - Application environment group: `clearpth-mobile`, with the existing public
-  Supabase URL and publishable key, and `MOBILE_RELEASE_READY=false`.
+  Supabase URL and publishable key, the mobile preview `VITE_API_ORIGIN`, and
+  `MOBILE_RELEASE_READY=false`. The API preview still awaits domain-specific
+  access approval; see [Mobile API Preview](mobile-api-setup.md).
 - No OpenAI, SMTP, Supabase service-role, or Apple private key was copied into
   application environment variables. The two public Supabase values are also
   marked secret in Codemagic to avoid unnecessary build-log output.
@@ -59,8 +61,8 @@ and Xcode 26.2 on Mac mini M2. No duplicate retry was started.
 - This verifies cloud compilation from Windows, not simulator launch, device
   behavior, Apple signing, TestFlight installation, or App Store readiness.
 - No paid billing, TestFlight upload, App Review submission, or production-main
-  deployment was enabled. The API origin remains unset; AI service connectivity
-  and native account flows still need acceptance testing.
+  deployment was enabled. The API origin was unset for this build; AI service
+  connectivity and native account flows still need acceptance testing.
 
 [Build #2 and simulator artifact](https://codemagic.io/app/6b3334598dc70bacebe04ed3/build/6b333894ddf4d4e19cd329bd)
 
@@ -83,10 +85,11 @@ Review affected packages and exposure before release; do not blindly run
 4. Add an App Store distribution certificate with its private key, and the
    matching provisioning profile, in Codemagic's Code signing identities. An
    App Store Connect API key alone does not provide a signing certificate.
-5. Make the mobile preview gateway accessible through an approved Vercel access
-   configuration and set `VITE_API_ORIGIN`. The existing preview was protected;
-   no protection-bypass token is to be embedded in the app. Do not point at the
-   live website before its mobile gateway is deliberately deployed there.
+5. Approve domain-specific access to the API-only Vercel preview and complete
+   unauthenticated and signed-in service checks. `VITE_API_ORIGIN` is saved in
+   Codemagic, but the preview still has Vercel's login wall. No protection-bypass
+   token is embedded in the app. Do not point at the live website before its
+   mobile gateway is deliberately deployed there.
 6. Add the mobile Supabase redirects listed in `mobile/README.md`, without
    removing working web URLs or changing the live Site URL.
 7. Set real values for `MOBILE_OWNER_TEAM_ID`, `APP_STORE_APPLE_ID`, and

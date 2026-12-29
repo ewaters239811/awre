@@ -17,9 +17,12 @@ native verification, not a prerequisite for every future release.
       Issuer ID, plus App Store distribution signing resources for this bundle ID.
 - [ ] Finish the `clearpth-mobile` environment group listed in `mobile/README.md`.
       The public Supabase URL/key and `MOBILE_RELEASE_READY=false` are saved.
-      The preview API origin, actual Apple IDs, and approved privacy URL remain pending.
+      The API preview origin is also saved; actual Apple IDs and the approved
+      privacy URL remain pending.
 - [ ] Make an approved Vercel preview gateway accessible to the test app. Keep
       production `main`, existing account tables, and the live Site URL unchanged.
+      The API-only preview has been deployed and locally checked; its single-domain
+      Vercel access exception and signed-in service test still await approval.
 - [ ] Add the exact mobile Supabase redirect URLs listed in `mobile/README.md`.
 - [x] Configure auth email sending using `docs/auth-email-setup.md`. The owner
       confirmed the live website's reset-email, password-change, and sign-in test.
