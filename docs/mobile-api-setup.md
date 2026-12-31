@@ -115,11 +115,22 @@ out. No production-main change or native build was made.
 
 This is one real AI request using existing API credits, not a load test or a test
 of all six AI handlers. Native Keychain, iPhone/WKWebView behavior, recovery deep
-links, and a cloud-built app with the saved API origin still need acceptance.
+links, and installed-app API behavior still need acceptance.
 
 To repeat safely, use the local diagnostic at an approved loopback origin and
 sign in directly. Never extract a browser session or use private journals as
 fixtures. A 200 health response alone does not prove AI generation works.
+
+## Connected Cloud Artifact
+
+Codemagic Build #3 on `3e56578` passed the required public configuration and
+cookie-free API checks, then produced an unsigned simulator app in 3m 14s. The
+downloaded package was inspected: it contains the intended preview API origin
+and public Supabase URL, not the local diagnostic or a remote website shell.
+No known server-secret markers were present. This verifies the actual cloud
+artifact includes the connection; it does not replace an installed-app test.
+
+[Connected simulator build](https://codemagic.io/app/6b3334598dc70bacebe04ed3/build/6b342cdef9d6b701b71a94cd)
 
 ## Reversal
 

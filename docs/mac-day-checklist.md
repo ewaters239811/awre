@@ -11,8 +11,10 @@ native verification, not a prerequisite for every future release.
       matching App Store Connect app record. Record the Team ID and numeric app ID.
 - [x] Connect `codex/ios-preparation` to Codemagic as **ClearPth iOS**, through the
       public repository's HTTPS URL. Both manual workflows are recognized.
-- [x] Verify the unsigned cloud compile: Build #2 on `4f99764` passed in 9m 33s
-      and produced a simulator `.app`. Launch and physical-device tests remain pending.
+- [x] Verify the connected unsigned cloud compile: Build #3 on `3e56578` passed
+      in 3m 14s, including the API connection checks. The downloaded simulator
+      `.app` contains the correct preview API configuration. Launch and iPhone
+      tests remain pending. See `docs/codemagic-setup.md` for the build link.
 - [ ] Add an Apple API integration named `clearpth-apple`, its `.p8`, Key ID, and
       Issuer ID, plus App Store distribution signing resources for this bundle ID.
 - [ ] Finish the `clearpth-mobile` environment group listed in `mobile/README.md`.

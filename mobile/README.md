@@ -30,8 +30,10 @@ This is a preparation build, not a claim of native or App Store acceptance.
 - Website: 170 tests, ESLint, and an isolated production build pass.
 - Mobile: ten tests, TypeScript, production bundle, bundle boundary scan, and
   Capacitor iOS sync pass on Windows.
-- Cloud: Codemagic Build #2 on `4f99764` passed the checks and unsigned Xcode 26.2
-  simulator compile in 9m 33s, producing `App.app.zip`. See
+- Cloud: Codemagic Build #3 on `3e56578` passed API connectivity, tests, bundling,
+  and the unsigned Xcode 26.2 simulator compile in 3m 14s, producing `App.app.zip`.
+  The downloaded app contains the preview API/Supabase configuration and excludes
+  the local diagnostic and known server-secret markers. See
   [Codemagic Setup](../docs/codemagic-setup.md) for the build link and audit notes.
 - Browser checks at 320, 390, and 1440 pixels cover nine shared screens without
   horizontal overflow. Mocked services verify bearer-only chat, the password

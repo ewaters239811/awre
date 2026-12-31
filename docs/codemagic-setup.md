@@ -11,8 +11,8 @@
 - The connected simulator workflow now requires all three valid public client
   settings and runs `npm run api:check` before bundling. It checks health, CORS,
   and rejection behavior without sending personal content or calling a paid AI
-  provider. A fresh Codemagic sign-in and free-allowance check are needed before
-  starting the next owner-authorized run.
+  provider. Build #3 passed these checks with the saved connection settings.
+  Recheck the live allowance before every future owner-authorized run.
 - Application environment group: `clearpth-mobile`, with the existing public
   Supabase URL and publishable key, the mobile preview `VITE_API_ORIGIN`, and
   `MOBILE_RELEASE_READY=false`. The owner-approved API preview exception is active,
@@ -78,6 +78,38 @@ eight high, two critical); the separate mobile install reported zero. These
 advisories were not investigated or remediated as part of the compile test.
 Review affected packages and exposure before release; do not blindly run
 `npm audit fix` or assume the mobile audit covers shared web dependencies.
+
+## Connected Simulator Build
+
+The owner authorized one new free-allowance simulator run. Build #3 used commit
+`3e56578ac77a6e6f36e7ee5d9babafabd3a333b2` on `codex/ios-preparation`, with Node
+22.22.0 and Xcode 26.2 on Mac mini M2. It started December 29, 2026 at 16:58 EST
+and finished successfully in **3m 14s**. No duplicate build was started after the
+conversation interruption or desktop update.
+
+- The mobile API connection check passed in 4s, including the required public
+  client configuration, health, native CORS, and unsigned-request rejection.
+- Shared tests, ten mobile tests, TypeScript, Vite bundling, boundary checks,
+  Capacitor sync, and native preflight passed. These CI probes do not call AI.
+- Xcode's unsigned simulator build passed in 1m 1s.
+- Codemagic produced `App.app.zip`, displayed as 5.46 MB (5,724,516 bytes).
+- The downloaded artifact was inspected without running it. Its 50 bundled JS
+  files contain the intended mobile preview API origin and public Supabase URL.
+  The local diagnostic is excluded, no known server-secret/code markers were
+  found, the app ID is `io.clearpth.app`, and no remote website shell is configured.
+- Billing showed 12/250 free M2 minutes used before the run and 16/250 afterward:
+  **234 free minutes remain** at verification. Pay-as-you-go remains disabled,
+  with no billing transactions. No M4 upgrade or paid priority was enabled.
+- No Apple signing, TestFlight upload, App Review submission, live-site deployment,
+  or production-main push was performed. Production remains on `92f7d31`.
+
+[Build #3 and connected simulator artifact](https://codemagic.io/app/6b3334598dc70bacebe04ed3/build/6b342cdef9d6b701b71a94cd)
+
+The artifact now includes the saved API configuration. This is still an unsigned
+simulator `.app`, not an iPhone-installable `.ipa`. Launching it on a simulator,
+physical-device behavior, signing, and TestFlight acceptance remain unverified.
+The earlier owner-controlled browser diagnostic separately verified a real
+signed-in AI response; this cloud run did not repeat that paid test.
 
 ## Remaining Before TestFlight
 
